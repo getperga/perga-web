@@ -2,6 +2,10 @@
 
 ## [1.2.10] - 2026-11-30
 
+### Added
+
+- scan_images script that checks vulnerabilities
+
 ### Fixed
 
 - set stable libs versions
