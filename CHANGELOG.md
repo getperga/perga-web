@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.10] - 2026-11-30
+
+### Fixed
+
+- set stable libs versions
+
 ## [1.2.9] - 2026-11-22
 
 ### Added
