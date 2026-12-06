@@ -30,8 +30,8 @@ const PlannerDateSelector: React.FC<DateSelectorProps> = ({
   onDateChange,
   viewMode,
 }) => {
-  const { user } = useAuth();
-  const weekStartDay = user?.week_start_day || 'monday';
+  const { preferences } = useAuth();
+  const weekStartDay = preferences?.week_start_day || 'monday';
 
   const datesList = useMemo(() => {
     const count = Math.max(1, DATE_SELECTOR_DAYS_COUNT);
@@ -49,7 +49,7 @@ const PlannerDateSelector: React.FC<DateSelectorProps> = ({
 
   const handlePickDate = (date: Date) => {
     let newDate = date;
-    if (user?.merge_weekends && date.getDay() === 0) {
+    if (preferences?.merge_weekends && date.getDay() === 0) {
       newDate = new Date(date);
       newDate.setDate(date.getDate() - 1);
     }
@@ -107,7 +107,7 @@ const PlannerDateSelector: React.FC<DateSelectorProps> = ({
                 key={date.toLocaleDateString()}
                 onClick={() => {
                   let dateToSet = date;
-                  if (user?.merge_weekends && date.getDay() === 0) {
+                  if (preferences?.merge_weekends && date.getDay() === 0) {
                     // show saturday items as weekend items
                     dateToSet = new Date(date);
                     dateToSet.setDate(date.getDate() - 1);

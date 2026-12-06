@@ -5,12 +5,12 @@ import { getStartOfWeek } from '@common/utils/date_utils';
 import PlannerDay from '@planner/components/PlannerDay/PlannerDay';
 import { PLANNER_DAYS_COUNT } from '@planner/const';
 import { PlannerViewMode } from '@planner/types';
-import { UserDTO } from '@api/auth';
+import type { PreferencesDTO } from '@api/preferences';
 
 interface PlannerViewProps {
   viewMode: PlannerViewMode;
   selectedDate: Date;
-  user: UserDTO | null;
+  preferences: PreferencesDTO | null;
   daysItems: PlannerDayItemDTO[];
   dragDayItem: PlannerDayItemDTO | null;
   handleDayItemDragStart: (item: PlannerDayItemDTO) => void;
@@ -31,7 +31,7 @@ interface PlannerViewProps {
 const PlannerView: React.FC<PlannerViewProps> = ({
   viewMode,
   selectedDate,
-  user,
+  preferences,
   daysItems,
   dragDayItem,
   handleDayItemDragStart,
@@ -47,7 +47,7 @@ const PlannerView: React.FC<PlannerViewProps> = ({
 }) => {
   if (viewMode === 'weekly') {
     // Weekly View Mode
-    const weekStartDay = user?.week_start_day || 'monday';
+    const weekStartDay = preferences?.week_start_day || 'monday';
     const startDate = getStartOfWeek(selectedDate, weekStartDay);
 
     // weekly view has 6 cells (saturday and sunday in last cell) and always starts with monday
@@ -60,7 +60,7 @@ const PlannerView: React.FC<PlannerViewProps> = ({
 
       const isSaturday = plannerDay.getDay() === 6;
       if (isSaturday) {
-        if (user?.merge_weekends) {
+        if (preferences?.merge_weekends) {
           // place saturday and sunday in single PlannerDay
           cell = (
             <PlannerDay
@@ -156,7 +156,7 @@ const PlannerView: React.FC<PlannerViewProps> = ({
     plannerDay.setDate(selectedDate.getDate() + index);
     return plannerDay;
   });
-  if (user?.merge_weekends) {
+  if (preferences?.merge_weekends) {
     // exclude sundays from dates array
     days = days.filter((plannerDay) => plannerDay.getDay() !== 0);
   }
@@ -165,7 +165,7 @@ const PlannerView: React.FC<PlannerViewProps> = ({
     <div className="flex flex-col">
       {days.map((plannerDay) => {
         const isSaturday = plannerDay.getDay() === 6;
-        const isMergedWeekend = user?.merge_weekends && isSaturday;
+        const isMergedWeekend = preferences?.merge_weekends && isSaturday;
 
         return (
           <PlannerDay

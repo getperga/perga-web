@@ -23,18 +23,18 @@ const PlannerCalendar: React.FC<CalendarProps> = ({
   predefinedDates,
 }) => {
   const [currentMonth, setCurrentMonth] = useState<Date>(() => new Date(selectedDate));
-  const { user } = useAuth();
+  const { preferences } = useAuth();
   const dropdown = useDropdown();
 
   // Reorder day names based on user's week start day preference
   const orderedDayNames = useMemo(() => {
-    if (user?.week_start_day === 'monday') {
+    if (preferences?.week_start_day === 'monday') {
       // Start with Monday: move Sunday to the end
       return [...WEEKDAY_SHORT_NAMES.slice(1), WEEKDAY_SHORT_NAMES[0]];
     }
     // Default to Sunday start
     return WEEKDAY_SHORT_NAMES;
-  }, [user?.week_start_day]);
+  }, [preferences?.week_start_day]);
 
   const handlePreviousMonth = () => {
     const newMonth = new Date(currentMonth);
@@ -69,7 +69,7 @@ const PlannerCalendar: React.FC<CalendarProps> = ({
     const dayOfWeek = new Date(year, month, 1).getDay();
 
     // If week starts on Monday, adjust the day of week
-    if (user?.week_start_day === 'monday') {
+    if (preferences?.week_start_day === 'monday') {
       // Convert from 0-6 (Sun-Sat) to 1-7 (Mon-Sun)
       // Sunday (0) becomes 7, Monday (1) becomes 1, etc.
       return dayOfWeek === 0 ? 6 : dayOfWeek - 1;
