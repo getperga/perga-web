@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.2.11] - 2026-12-07
+
+### Added
+
+- timezone settings and automatic browser timezone detection
+- planner digest config in settings
+
+### Changed
+
+- use preferences API for planner settings
+
+### Fixed
+
+- updated minimatch to fix security vulnerabilities
+
 ## [1.2.10] - 2026-11-30
 
 ### Added
