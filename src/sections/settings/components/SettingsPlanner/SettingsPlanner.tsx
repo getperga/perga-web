@@ -1,7 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Clock } from 'lucide-react';
 
-import type { UserUpdateDTO, WeekStartDayDTO } from '@api/auth';
-import { updateUser } from '@api/auth';
+import { Link } from 'react-router-dom';
+
+import type { PreferencesUpdateDTO, WeekStartDayDTO } from '@api/preferences';
+import { updatePreferences } from '@api/preferences';
 import type { PlannerAgendaDTO } from '@api/planner';
 import { Icon } from '@common/components/Icon';
 import { Toggle, ToggleOption } from '@common/components/Toggle';
@@ -13,7 +16,7 @@ import AgendaLine from '@settings/components/SettingsPlanner/AgendaLine/AgendaLi
 
 export const SettingsPlanner: React.FC = () => {
   const isMobile = useIsMobile();
-  const { user, fetchUser } = useAuth();
+  const { user, preferences, fetchUser } = useAuth();
   const { showToast, showError } = useToast();
   const {
     settingsAgendas,
@@ -25,40 +28,64 @@ export const SettingsPlanner: React.FC = () => {
 
   const [weekStartDay, setWeekStartDay] = useState<WeekStartDayDTO>('monday');
   const [mergeWeekends, setMergeWeekends] = useState(false);
+  const [isPlannerDigestEnabled, setIsDigestEnabled] = useState(false);
+  const [plannerDigestTime, setplannerDigestTime] = useState('');
+  const digestTimeRef = useRef<HTMLInputElement>(null);
+  const [isHelpVisible, setIsHelpVisible] = useState(false);
+  const helpId = useId();
+  const isEmailAvailable = preferences?.is_email_available === true;
+  const hasTimezone = Boolean(preferences?.timezone);
+  const isDigestUnavailable = !isEmailAvailable || !hasTimezone;
+  const hasPlannerDigestChanges =
+    Boolean(preferences) &&
+    (isPlannerDigestEnabled !== preferences?.is_planner_digest_enabled ||
+      plannerDigestTime !== preferences?.planner_digest_time.slice(0, 5));
+  const isSaveUnavailable = isPlannerDigestEnabled && isDigestUnavailable && hasPlannerDigestChanges;
   const [isUpdatingSettings, setIsUpdatingSettings] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      setWeekStartDay(user.week_start_day);
-      setMergeWeekends(user.merge_weekends);
+    if (preferences) {
+      setWeekStartDay(preferences.week_start_day);
+      setMergeWeekends(preferences.merge_weekends);
+      setIsDigestEnabled(preferences.is_planner_digest_enabled);
+      setplannerDigestTime(preferences.planner_digest_time.slice(0, 5));
     }
-  }, [user]);
+  }, [preferences]);
 
   useEffect(() => {
-    if (user) {
+    if (preferences) {
       const hasFieldChanges =
-        weekStartDay !== user.week_start_day || mergeWeekends !== user.merge_weekends;
+        weekStartDay !== preferences.week_start_day ||
+        mergeWeekends !== preferences.merge_weekends ||
+        hasPlannerDigestChanges;
 
       setHasChanges(hasFieldChanges);
     }
-  }, [user, weekStartDay, mergeWeekends]);
+  }, [preferences, weekStartDay, mergeWeekends, hasPlannerDigestChanges]);
 
   const handlePlannerSettingsUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!preferences || isUpdatingSettings || isSaveUnavailable) {
+      return;
+    }
 
     try {
       setIsUpdatingSettings(true);
 
-      const settingsData: UserUpdateDTO = {
-        week_start_day: weekStartDay !== user?.week_start_day ? weekStartDay : undefined,
-        merge_weekends: mergeWeekends !== user?.merge_weekends ? mergeWeekends : undefined,
+      const settingsData: PreferencesUpdateDTO = {
+        week_start_day: weekStartDay !== preferences?.week_start_day ? weekStartDay : undefined,
+        merge_weekends: mergeWeekends !== preferences.merge_weekends ? mergeWeekends : undefined,
+        is_planner_digest_enabled:
+          isPlannerDigestEnabled !== preferences.is_planner_digest_enabled ? isPlannerDigestEnabled : undefined,
+        planner_digest_time:
+          plannerDigestTime !== preferences.planner_digest_time.slice(0, 5) ? plannerDigestTime : undefined,
       };
 
       if (Object.values(settingsData).some((value) => value !== undefined)) {
-        await updateUser(settingsData);
+        await updatePreferences(settingsData);
         showToast('Planner settings updated successfully', 'success');
-        fetchUser();
+        await fetchUser();
       } else {
         showError('No changes to update.');
       }
@@ -188,11 +215,129 @@ export const SettingsPlanner: React.FC = () => {
             />
           </div>
 
+          {isEmailAvailable && (
+            <div className="mt-8 mb-6">
+              <div className="flex items-center justify-between gap-4 mb-5">
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="planner-digest-enabled"
+                    className="text-sm text-text-main font-medium"
+                  >
+                    Planner Digest
+                  </label>
+                  <span
+                    className="relative inline-flex"
+                    onMouseEnter={() => {
+                      setIsHelpVisible(true);
+                    }}
+                    onMouseLeave={() => {
+                      setIsHelpVisible(false);
+                    }}
+                  >
+                    <button
+                      type="button"
+                      aria-label="About Planner Digest"
+                      aria-describedby={isHelpVisible ? helpId : undefined}
+                      onFocus={() => {
+                        setIsHelpVisible(true);
+                      }}
+                      onBlur={() => {
+                        setIsHelpVisible(false);
+                      }}
+                      onClick={() => {
+                        setIsHelpVisible(true);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
+                          setIsHelpVisible(false);
+                        }
+                      }}
+                      className="text-text-muted hover:text-text-main rounded focus-visible:outline-2 focus-visible:outline-blue-500"
+                    >
+                      <Icon name="question" size={18} />
+                    </button>
+                    {isHelpVisible && (
+                      <span
+                        id={helpId}
+                        role="tooltip"
+                        className="absolute -left-24 bottom-full z-20 mb-2 w-60 rounded border border-border-main bg-bg-main p-3 text-sm text-text-main shadow-lg"
+                      >
+                        Receive your daily plan by email at the selected local time, including
+                        weekends and days with no tasks. Sent to {user?.email}.
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <input
+                  id="planner-digest-enabled"
+                  type="checkbox"
+                  checked={isPlannerDigestEnabled}
+                  disabled={
+                    !preferences ||
+                    isUpdatingSettings ||
+                    (!isPlannerDigestEnabled && isDigestUnavailable)
+                  }
+                  onChange={(event) => {
+                    setIsDigestEnabled(event.target.checked);
+                  }}
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <label htmlFor="planner-digest-time" className="text-sm text-text-main">
+                  Planner digest time
+                </label>
+                <div className="relative">
+                  <input
+                    id="planner-digest-time"
+                    ref={digestTimeRef}
+                    type="time"
+                    required
+                    step={60}
+                    value={plannerDigestTime}
+                    disabled={!isPlannerDigestEnabled || isDigestUnavailable || isUpdatingSettings}
+                    onChange={(event) => {
+                      setplannerDigestTime(event.target.value);
+                    }}
+                    className="w-full border border-border-main rounded bg-bg-main py-1.5 px-2 text-text-main text-sm scheme-light dark:scheme-dark [&::-webkit-calendar-picker-indicator]:opacity-0"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Choose digest time"
+                    disabled={!isPlannerDigestEnabled || isDigestUnavailable || isUpdatingSettings}
+                    onClick={() => {
+                      const input = digestTimeRef.current;
+                      if (!input) {
+                        return;
+                      }
+
+                      if (input.showPicker) {
+                        input.showPicker();
+                        return;
+                      }
+
+                      input.focus();
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted rounded focus-visible:outline-2 focus-visible:outline-blue-500"
+                  >
+                    <Clock size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+              <p className="text-sm text-text-muted mt-3">
+                Timezone: {preferences?.timezone ?? 'not set'}.{' '}
+                <Link to="/settings/general/#timezone" className="text-blue-500 underline">
+                  {hasTimezone ? 'Change timezone' : 'Choose timezone'}
+                </Link>
+              </p>
+            </div>
+          )}
+
           <div className="flex">
             <button
               type="submit"
-              disabled={isUpdatingSettings || !hasChanges}
-              className={`${hasChanges ? 'bg-blue-500 hover:bg-blue-700' : 'bg-gray-400 cursor-not-allowed'}
+              disabled={isUpdatingSettings || !hasChanges || isSaveUnavailable}
+              className={`${hasChanges && !isSaveUnavailable ? 'bg-blue-500 hover:bg-blue-700' : 'bg-gray-400 cursor-not-allowed'}
                               text-white font-medium py-1.5 px-8 rounded focus:outline-none focus:shadow-outline 
                                 text-sm`}
             >

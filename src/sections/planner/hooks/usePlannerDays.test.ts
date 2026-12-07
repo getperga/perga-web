@@ -7,6 +7,8 @@ const apiMocks = vi.hoisted(() => ({
   getItemsByRange: vi.fn(),
 }));
 
+const preferences = vi.hoisted(() => ({ merge_weekends: false }));
+
 vi.mock('@api/planner', () => ({
   getItemsByRange: apiMocks.getItemsByRange,
   createPlannerDayItem: vi.fn(),
@@ -18,7 +20,9 @@ vi.mock('@api/planner', () => ({
 }));
 
 vi.mock('@common/contexts/auth/useAuth', () => ({
-  useAuth: () => ({ user: null }),
+  useAuth: () => {
+    return { user: null, preferences };
+  },
 }));
 
 vi.mock('@common/contexts/toast/useToast', () => ({
@@ -37,6 +41,37 @@ describe('usePlannerDays request ordering', () => {
   beforeEach(() => {
     clearPlannerDaysCache();
     vi.clearAllMocks();
+    preferences.merge_weekends = false;
+  });
+
+  it('uses separate preferences to merge weekend items', async () => {
+    preferences.merge_weekends = true;
+    apiMocks.getItemsByRange.mockResolvedValueOnce({
+      data: {
+        '2026-01-03': [{ id: 1, day: '2026-01-03', text: 'Saturday', state: 'todo', index: 0 }],
+        '2026-01-04': [{ id: 2, day: '2026-01-04', text: 'Sunday', state: 'todo', index: 0 }],
+      },
+    });
+    const saturday = new Date(2026, 0, 3);
+    const { result, rerender } = renderHook(() => {
+      return usePlannerDays(saturday);
+    });
+    await waitFor(() => {
+      expect(result.current.daysItems).toHaveLength(2);
+    });
+    expect(
+      result.current.getItemsForDate(saturday).map((item) => {
+        return item.id;
+      }),
+    ).toEqual([1, 2]);
+
+    preferences.merge_weekends = false;
+    rerender();
+    expect(
+      result.current.getItemsForDate(saturday).map((item) => {
+        return item.id;
+      }),
+    ).toEqual([1]);
   });
 
   it('aborts the previous request when the selected range changes', async () => {

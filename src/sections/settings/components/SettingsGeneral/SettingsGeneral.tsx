@@ -12,6 +12,8 @@ import Storage from '@common/utils/storage';
 import { StorageKeys } from '@common/utils/storage_keys';
 import { applyThemeClass } from '@common/utils/theme';
 
+import { TimezoneSettings } from './TimezoneSettings';
+
 // Use sessionStorage to keep google auth verification state for set new password flow
 const GOOGLE_VERIFIED_SESSION_STORAGE_KEY = 'settings_profile_google_verified';
 
@@ -259,6 +261,8 @@ export const SettingsGeneral: React.FC = () => {
           </div>
         </fieldset>
       </form>
+
+      <TimezoneSettings />
 
       <form onSubmit={handlePasswordUpdate}>
         <fieldset className="border border-gray-400 rounded p-8 mt-10">

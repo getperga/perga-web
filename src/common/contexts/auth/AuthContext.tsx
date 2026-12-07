@@ -18,6 +18,9 @@ import {
   endBrowserSession,
   restoreBrowserSession,
 } from '@api/auth';
+import { getPreferences, updatePreferences } from '@api/preferences';
+import type { PreferencesDTO } from '@api/preferences';
+
 import { AuthContext } from './AuthContext.types';
 
 interface AuthProviderProps {
@@ -26,18 +29,25 @@ interface AuthProviderProps {
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<UserDTO | null>(null);
+  const [preferences, setPreferences] = useState<PreferencesDTO | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const handleFetchUser = useCallback(async () => {
-    const response = await getUser();
-    setUser({
-      username: response.data.username,
-      email: response.data.email,
-      week_start_day: response.data.week_start_day,
-      merge_weekends: response.data.merge_weekends,
-      has_password: response.data.has_password,
-      google_id: response.data.google_id,
-    });
+    const [userResponse, preferencesResponse] = await Promise.all([getUser(), getPreferences()]);
+    let loadedPreferences = preferencesResponse.data;
+    if (loadedPreferences.timezone === null) {
+      try {
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (timezone) {
+          const response = await updatePreferences({ timezone });
+          loadedPreferences = response.data;
+        }
+      } catch (error) {
+        console.error('Failed to save browser timezone:', error);
+      }
+    }
+    setUser(userResponse.data);
+    setPreferences(loadedPreferences);
   }, []);
 
   // Check if user is authenticated on initial load
@@ -84,8 +94,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const handleSignup = async (userData: UserSignupDTO) => {
     setIsLoading(true);
     try {
-      const response = await signup(userData);
-      setUser(response.data);
+      await signup(userData);
 
       // automatically signin new user
       await handleSignin({
@@ -100,6 +109,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const handleLogout = () => {
     void endBrowserSession();
     setUser(null);
+    setPreferences(null);
   };
 
   const handleUpdateUser = async (userData: UserUpdateDTO) => {
@@ -116,6 +126,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const value = {
     isAuthenticated: Boolean(user),
     user,
+    preferences,
     signin: handleSignin,
     signup: handleSignup,
     googleSignin: handleGoogleSignin,

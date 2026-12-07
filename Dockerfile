@@ -32,11 +32,15 @@ RUN npm run build
 ## Runner stage
 FROM nginx:1.31.9-alpine3.24-slim@sha256:5bfced78d24d644270bedb0a9968697042e38d5c03fb6354603df025279c1cbe AS runner
 
-ARG OPENSSL_SECURITY_VERSION=3.5.9-r1
+ARG OPENSSL_SECURITY_VERSION=3.5.10-r0
+ARG BUSYBOX_SECURITY_VERSION=1.37.0-r32
 ARG ZLIB_SECURITY_VERSION=1.4-r0
 
 # install vendor security fixes on the pinned runtime base
 RUN apk add --no-cache --upgrade \
+    busybox="$BUSYBOX_SECURITY_VERSION" \
+    busybox-binsh="$BUSYBOX_SECURITY_VERSION" \
+    ssl_client="$BUSYBOX_SECURITY_VERSION" \
     libcrypto3="$OPENSSL_SECURITY_VERSION" \
     libssl3="$OPENSSL_SECURITY_VERSION" \
     zlib="$ZLIB_SECURITY_VERSION"

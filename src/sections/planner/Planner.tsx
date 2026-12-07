@@ -20,8 +20,8 @@ const MAX_LEFT_PANE_WIDTH_PERCENT = 70;
 
 const Planner = () => {
   const isMobile = useIsMobile();
-  const { user } = useAuth();
-  const weekStartDay = user?.week_start_day || 'monday';
+  const { preferences } = useAuth();
+  const weekStartDay = preferences?.week_start_day || 'monday';
   const { viewMode, setViewMode } = usePlannerViewMode();
   const { selectedDate, setSelectedDate } = useSelectedDate();
 
@@ -83,7 +83,7 @@ const Planner = () => {
           <PlannerView
             viewMode={viewMode}
             selectedDate={selectedDate}
-            user={user}
+            preferences={preferences}
             daysItems={daysItems}
             dragDayItem={dragDayItem}
             handleDayItemDragStart={handleDayItemDragStart}

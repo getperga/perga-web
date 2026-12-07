@@ -22,7 +22,7 @@ const plannerDaysCache = new TtlCache<PlannerDayItemDTO[]>();
 export const clearPlannerDaysCache = () => plannerDaysCache.clear();
 
 export const usePlannerDays = (selectedDate: Date) => {
-  const { user } = useAuth();
+  const { user, preferences } = useAuth();
   const selectedDateStr = formatDateForAPI(selectedDate);
   const cacheKey = useMemo(
     () => `${user?.email}:${selectedDateStr}:${PLANNER_DAYS_COUNT}`,
@@ -249,7 +249,7 @@ export const usePlannerDays = (selectedDate: Date) => {
     const dateStr = formatDateForAPI(date);
     const items = daysItems.filter((item) => item.day === dateStr);
 
-    if (user?.merge_weekends && date.getDay() === 6) {
+    if (preferences?.merge_weekends && date.getDay() === 6) {
       // If Saturday and merge_weekends is true, also include Sunday's items
       const sunday = getNextDay(date);
       const sundayStr = formatDateForAPI(sunday);
