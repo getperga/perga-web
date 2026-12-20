@@ -30,7 +30,7 @@ RUN mkdir -p public
 RUN npm run build
 
 ## Runner stage
-FROM nginx:1.31.9-alpine3.24-slim@sha256:5bfced78d24d644270bedb0a9968697042e38d5c03fb6354603df025279c1cbe AS runner
+FROM nginx:1.31.11-alpine3.24-slim@sha256:16e1ee2677b0d3bd86f318c5d92e53e77fd84ee60a51313f712b805367059865 AS runner
 
 ARG OPENSSL_SECURITY_VERSION=3.5.10-r0
 ARG BUSYBOX_SECURITY_VERSION=1.37.0-r32
