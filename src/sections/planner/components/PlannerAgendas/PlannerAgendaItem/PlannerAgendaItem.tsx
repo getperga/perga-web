@@ -238,7 +238,7 @@ const PlannerAgendaItem = ({
       ) : (
         <div
           onClick={() => setIsEditing(true)}
-          className={`flex-1 px-1 cursor-text break-all
+          className={`flex-1 px-1 cursor-text max-md:wrap-anywhere md:break-all
                            ${item.state === 'completed' ? 'line-through text-text-muted' : 'text-text-main'}`}
         >
           {item.text}

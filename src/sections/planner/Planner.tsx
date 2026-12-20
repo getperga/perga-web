@@ -5,6 +5,7 @@ import { useAuth } from '@common/contexts/auth/useAuth';
 import { useIsMobile } from '@common/hooks/useIsMobile';
 import { getStartOfWeek } from '@common/utils/date_utils';
 import { StorageKeys } from '@common/utils/storage_keys';
+import { MobilePlannerLayout } from '@planner/components/MobilePlannerLayout';
 import PlannerAgendas from '@planner/components/PlannerAgendas/PlannerAgendas';
 import PlannerConfig from '@planner/components/PlannerConfig/PlannerConfig';
 import PlannerDateSelector from '@planner/components/PlannerDateSelector/PlannerDateSelector';
@@ -20,6 +21,7 @@ const MAX_LEFT_PANE_WIDTH_PERCENT = 70;
 
 const Planner = () => {
   const isMobile = useIsMobile();
+  const PlannerLayout = isMobile ? MobilePlannerLayout : TwoPaneLayout;
   const { preferences } = useAuth();
   const weekStartDay = preferences?.week_start_day || 'monday';
   const { viewMode, setViewMode } = usePlannerViewMode();
@@ -60,7 +62,7 @@ const Planner = () => {
   } = usePlannerDays(startDate);
 
   return (
-    <TwoPaneLayout
+    <PlannerLayout
       storageKey={StorageKeys.PlannerLeftPaneWidth}
       defaultLeftWidthPercent={DEFAULT_LEFT_PANE_WIDTH_PERCENT}
       minLeftWidthPercent={MIN_LEFT_PANE_WIDTH_PERCENT}
@@ -68,8 +70,9 @@ const Planner = () => {
       leftPane={
         <>
           <div className="flex items-center justify-center relative z-10">
-            <div className="p-5 flex items-center gap-3 text-text-main justify-center">
+            <div className="flex items-center text-text-main justify-center w-full max-w-md px-2 py-2 md:w-auto md:max-w-none md:p-5 md:gap-3">
               <PlannerDateSelector
+                isMobile={isMobile}
                 selectedDate={selectedDate}
                 onDateChange={setSelectedDate}
                 viewMode={viewMode}
@@ -81,6 +84,7 @@ const Planner = () => {
           </div>
 
           <PlannerView
+            key={isMobile ? selectedDate.toISOString() : undefined}
             viewMode={viewMode}
             selectedDate={selectedDate}
             preferences={preferences}

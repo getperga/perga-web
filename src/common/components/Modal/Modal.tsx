@@ -45,11 +45,11 @@ export const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-6 sm:pt-24"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-4 md:pt-24"
       onMouseDown={handleBackdropClick}
     >
       <div
-        className={`bg-bg-main border border-border-main rounded shadow-lg w-full max-w-lg max-h-[calc(100vh-3rem)] sm:max-h-[calc(100vh-8rem)] flex flex-col ${className}`}
+        className={`bg-bg-main border border-border-main rounded shadow-lg w-full max-w-lg max-h-[calc(100dvh-2rem)] md:max-h-[calc(100vh-8rem)] flex flex-col ${className}`}
         onMouseDown={(event) => event.stopPropagation()}
       >
         {title && (

@@ -57,7 +57,7 @@ const PlannerDay: React.FC<PlannerDayProps> = ({
   };
 
   return (
-    <div className={`p-8 relative ${extraClassName}`}>
+    <div className={`p-4 md:p-8 relative ${extraClassName}`}>
       <div className="flex justify-between items-center mb-4">
         <h3>
           {formatDateForDisplay(date, true)}

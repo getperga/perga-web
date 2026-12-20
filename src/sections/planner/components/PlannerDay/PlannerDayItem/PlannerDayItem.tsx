@@ -195,7 +195,7 @@ const PlannerDayItem = ({
       ) : (
         <div
           onClick={() => setIsEditing(true)}
-          className={`flex-1 px-2 cursor-text break-all
+          className={`flex-1 px-2 cursor-text max-md:wrap-anywhere md:break-all
                          ${item.state === 'todo' ? 'text-text-main' : 'line-through text-text-muted'}`}
         >
           {item.text}

@@ -1,3 +1,26 @@
+.mobile-formatting-scrollbar {
+  --track-height: 3px;
+  --track-color: color-mix(in oklab, var(--text-main) 15%, transparent);
+  background: linear-gradient(var(--track-color), var(--track-color)) center / 100%
+    var(--track-height) no-repeat;
+}
+
+.mobile-formatting-scrollbar::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb-width);
+  height: var(--track-height);
+  border-radius: var(--track-height);
+  background: var(--text-muted);
+}
+
+.mobile-formatting-scrollbar::-moz-range-thumb {
+  width: var(--thumb-width);
+  height: var(--track-height);
+  border: 0;
+  border-radius: var(--track-height);
+  background: var(--text-muted);
+}
+
 .tiptap p.is-editor-empty:first-child::before {
   color: var(--text-muted);
   content: attr(data-placeholder);

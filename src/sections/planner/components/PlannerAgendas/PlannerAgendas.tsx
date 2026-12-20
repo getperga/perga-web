@@ -100,7 +100,7 @@ const PlannerAgendas: React.FC<AgendasProps> = ({
   };
 
   return (
-    <div className="space-y-4 px-8 py-5">
+    <div className="space-y-4 px-4 md:px-8 py-5">
       {plannerAgendas
         .filter((agenda) => agenda.agenda_type === 'custom' || agenda.name === selectedMonthName)
         .map((agenda) => (

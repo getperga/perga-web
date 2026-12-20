@@ -38,6 +38,7 @@ interface NotesHistoryState {
 
 interface UseNotesStateOptions {
   loadSelectedNote?: boolean;
+  isMobileNotes?: boolean;
 }
 
 const getNotesHistoryFromStorage = (): number[] => {
@@ -61,7 +62,10 @@ const getNotesHistoryFromStorage = (): number[] => {
     .slice(-NOTES_HISTORY_LIMIT);
 };
 
-export const useNotesState = ({ loadSelectedNote = true }: UseNotesStateOptions = {}) => {
+export const useNotesState = ({
+  loadSelectedNote = true,
+  isMobileNotes = false,
+}: UseNotesStateOptions = {}) => {
   const { showError } = useToast();
   const [rootFolder, setRootFolder] = useState<NotesFolderResponseDTO | null>(null);
   const [trashFolder, setTrashFolder] = useState<NotesFolderResponseDTO | null>(null);
@@ -90,10 +94,17 @@ export const useNotesState = ({ loadSelectedNote = true }: UseNotesStateOptions 
   const pendingNoteSaves = useRef(new Map<number, Promise<void>>());
   const notesHistoryRef = useRef(notesHistoryState);
   const [selectedNote, setSelectedNote] = useState<NoteDTO | null>(null);
+  const [isBrowsingFolders, setIsBrowsingFolders] = useState(false);
   const [focusTrigger, setFocusTrigger] = useState(0);
   const [titleFocusNoteId, setTitleFocusNoteId] = useState<number | null>(null);
   const [findInputFocusNoteId, setFindInputFocusNoteId] = useState<number | null>(null);
   const [findQueryTrigger, setFindQueryTrigger] = useState(0);
+
+  useEffect(() => {
+    if (!isMobileNotes) {
+      setIsBrowsingFolders(false);
+    }
+  }, [isMobileNotes]);
 
   const saveNotesHistory = useCallback((nextHistory: NotesHistoryState) => {
     notesHistoryRef.current = nextHistory;
@@ -119,6 +130,8 @@ export const useNotesState = ({ loadSelectedNote = true }: UseNotesStateOptions 
 
       selectedNoteIdRef.current = noteId;
       setSelectedNoteId(noteId);
+      // selecting the same note again also closes the mobile folder tree
+      setIsBrowsingFolders(false);
     },
     [saveNotesHistory],
   );
@@ -543,6 +556,10 @@ export const useNotesState = ({ loadSelectedNote = true }: UseNotesStateOptions 
     void loadNote().catch((error) => {
       if (!requestController.signal.aborted) {
         console.error('Error fetching note content:', error);
+        if (isMobileNotes) {
+          selectNote(null);
+          showError('Could not open this note. Please try again.');
+        }
       }
     });
 
@@ -552,7 +569,7 @@ export const useNotesState = ({ loadSelectedNote = true }: UseNotesStateOptions 
         selectedNoteRequest.current = null;
       }
     };
-  }, [loadSelectedNote, selectedNoteId]);
+  }, [loadSelectedNote, selectedNoteId, isMobileNotes, selectNote, showError]);
 
   useEffect(() => {
     if (!trashFolder) {
@@ -602,9 +619,13 @@ export const useNotesState = ({ loadSelectedNote = true }: UseNotesStateOptions 
   }, [fetchFolders]);
 
   const focusEditor = useCallback(() => {
+    if (isMobileNotes) {
+      // keep the mobile keyboard closed until the user taps the note
+      return;
+    }
     // change trigger number to focus on every note title click
     setFocusTrigger((prev) => prev + 1);
-  }, []);
+  }, [isMobileNotes]);
 
   const clearTitleFocusRequest = useCallback((noteId: number) => {
     setTitleFocusNoteId((pendingNoteId) => (pendingNoteId === noteId ? null : pendingNoteId));
@@ -680,6 +701,14 @@ export const useNotesState = ({ loadSelectedNote = true }: UseNotesStateOptions 
   }, [rootFolder]);
 
   return {
+    mobileNavigation: isMobileNotes
+      ? {
+          isShowingFolders: isBrowsingFolders || selectedNoteId === null,
+          showFolders: () => {
+            setIsBrowsingFolders(true);
+          },
+        }
+      : undefined,
     rootFolder,
     trashFolder,
     handleCreateFolder,

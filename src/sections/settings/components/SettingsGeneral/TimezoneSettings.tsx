@@ -47,7 +47,7 @@ export const TimezoneSettings: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSave} className="mt-10" id="timezone">
+    <form onSubmit={handleSave} className="mt-5 max-md:scroll-mt-20 md:mt-10" id="timezone">
       <fieldset className="border border-gray-400 rounded p-8">
         <legend className="px-2 text-text-main">Timezone</legend>
         <label htmlFor="profile-timezone" className="block text-sm text-text-main mb-2">

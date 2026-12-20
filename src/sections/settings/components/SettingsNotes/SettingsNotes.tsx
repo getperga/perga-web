@@ -54,7 +54,7 @@ export const SettingsNotes: React.FC = () => {
           <p className="text-sm text-text-muted">
             Export all your notes from all folders as a single archive.
           </p>
-          <div className="flex space-x-2">
+          <div className="flex flex-col gap-2 sm:flex-row max-md:[&>button]:min-h-11">
             <button
               onClick={() => onExport('markdown')}
               disabled={isExporting}
@@ -86,7 +86,7 @@ export const SettingsNotes: React.FC = () => {
         </div>
       </fieldset>
 
-      <fieldset className="border border-border-main rounded p-8 mt-8">
+      <fieldset className="border border-border-main rounded p-8 mt-5 md:mt-8">
         <legend className="px-2">Import Notes</legend>
         <div className="flex flex-col space-y-4">
           <p className="text-sm text-text-muted">
@@ -95,7 +95,7 @@ export const SettingsNotes: React.FC = () => {
           </p>
           <div className="flex">
             <label
-              className={`flex items-center justify-center p-2 px-4 text-sm hover:bg-bg-hover rounded border border-border-main transition-colors cursor-pointer ${
+              className={`flex items-center justify-center max-md:min-h-11 max-md:w-full p-2 px-4 text-sm hover:bg-bg-hover rounded border border-border-main transition-colors cursor-pointer ${
                 isImporting ? 'text-text-muted cursor-not-allowed' : ''
               }`}
               title="Import Notes"

@@ -1,18 +1,19 @@
 import type { ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { NoteDTO } from '@api/notes';
 import { ProtectedRoute } from '@auth/ProtectedRoute';
 import { Signin } from '@auth/Signin';
 import { StorageKeys } from '@common/utils/storage_keys';
 import { NotesProvider } from '@notes/context';
+import { MobileHeader } from '@sections/MobileHeader';
 
 import Notes from './Notes';
 
 const apiMocks = vi.hoisted(() => {
-  return { getFolders: vi.fn(), getNote: vi.fn() };
+  return { getFolders: vi.fn(), getNote: vi.fn(), createNote: vi.fn() };
 });
 const showError = vi.hoisted(() => {
   return vi.fn();
@@ -31,7 +32,6 @@ vi.mock('@api/notes', () => {
     ...apiMocks,
     createFolder: vi.fn(),
     updateFolder: vi.fn(),
-    createNote: vi.fn(),
     updateNote: vi.fn(),
     emptyTrash: vi.fn(),
     exportNotes: vi.fn(),
@@ -84,27 +84,6 @@ vi.mock('@common/components/TwoPaneLayout', () => {
     },
   };
 });
-vi.mock('@notes/components/NotesFolders/NotesFolders', () => {
-  return {
-    NotesFolders: () => {
-      return null;
-    },
-  };
-});
-vi.mock('@notes/components/PinnedNotesPanel', () => {
-  return {
-    PinnedNotesPanel: () => {
-      return null;
-    },
-  };
-});
-vi.mock('@notes/components/NotesEditor/NotesEditor', () => {
-  return {
-    NotesEditor: ({ note }: { note: NoteDTO | null }) => {
-      return <div data-testid="editor">{note?.body}</div>;
-    },
-  };
-});
 
 const notes: NoteDTO[] = [1, 42, 43].map((id) => {
   return {
@@ -113,7 +92,7 @@ const notes: NoteDTO[] = [1, 42, 43].map((id) => {
     title: `Note ${id}`,
     body: `Body ${id}`,
     updated_dt: '2026-11-18T00:00:00Z',
-    is_pinned: false,
+    is_pinned: id === 42,
   };
 });
 
@@ -127,6 +106,7 @@ const createRouter = (path: string) => {
           {
             element: (
               <NotesProvider>
+                <MobileHeader toggleSidebar={() => {}} />
                 <Outlet />
               </NotesProvider>
             ),
@@ -142,7 +122,7 @@ const createRouter = (path: string) => {
   );
 };
 
-describe('opening a note from its URL', () => {
+describe('Notes', () => {
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem(StorageKeys.NotesSelectedNoteId, '1');
@@ -184,15 +164,100 @@ describe('opening a note from its URL', () => {
     });
   });
 
+  describe('mobile navigation', () => {
+    beforeEach(() => {
+      vi.stubGlobal('innerWidth', 390);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const showFolders = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Back to folders' }));
+      return screen.getByRole('region', { name: 'Folders' });
+    };
+
+    it('keeps the tree mounted and opens the same note again without refetching it', async () => {
+      localStorage.removeItem(StorageKeys.NotesSelectedNoteId);
+      render(<RouterProvider router={createRouter('/notes/')} />);
+      const tree = screen.getByRole('region', { name: 'Folders' });
+      const note = await screen.findByText('Note 42');
+      tree.scrollTop = 200;
+      fireEvent.click(note);
+      await screen.findByText('Body 42');
+      expect(tree.hidden).toBe(true);
+      expect(screen.getByRole('heading', { name: 'Notes' })).toBeDefined();
+      expect(screen.queryByRole('button', { name: 'Previous note' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Next note' })).toBeNull();
+      expect(showFolders()).toBe(tree);
+      expect(screen.getByRole('heading', { name: 'Notes' })).toBeDefined();
+      expect(tree.scrollTop).toBe(200);
+      expect(screen.queryByRole('region', { name: 'Note' })).toBeNull();
+      fireEvent.click(note);
+      expect(screen.getByRole('region', { name: 'Note' }).textContent).toContain('Body 42');
+      expect(apiMocks.getNote).toHaveBeenCalledOnce();
+    });
+
+    it('restores the last note when returning from another section', async () => {
+      const router = createRouter('/notes/');
+      render(<RouterProvider router={router} />);
+      await screen.findByText('Body 1');
+      showFolders();
+      await act(async () => {
+        await router.navigate('/planner/');
+      });
+      await act(async () => {
+        await router.navigate('/notes/');
+      });
+      await screen.findByText('Body 1');
+      expect(screen.queryByRole('region', { name: 'Folders' })).toBeNull();
+    });
+
+    it('opens a newly created note directly from the tree', async () => {
+      apiMocks.createNote.mockResolvedValue({ data: notes[1] });
+      render(<RouterProvider router={createRouter('/notes/')} />);
+      await screen.findByText('Body 1');
+      showFolders();
+      fireEvent.click(screen.getByRole('button', { name: 'Add Note' }));
+      await screen.findByText('Body 42');
+      expect(screen.queryByRole('region', { name: 'Folders' })).toBeNull();
+    });
+
+    it('opens a pinned note over the folder tree and closes the drawer', async () => {
+      render(<RouterProvider router={createRouter('/notes/')} />);
+      await screen.findByText('Body 1');
+      showFolders();
+      fireEvent.click(screen.getByRole('button', { name: 'Open pinned notes' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open Note 42' }));
+      await screen.findByText('Body 42');
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Folders' })).toBeNull();
+    });
+
+    it('returns to folders after a failed load and allows retrying the same note', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        apiMocks.getNote.mockRejectedValueOnce(new Error('Unavailable'));
+        render(<RouterProvider router={createRouter('/notes/')} />);
+        const tree = await screen.findByRole('region', { name: 'Folders' });
+        expect(showError).toHaveBeenCalledWith('Could not open this note. Please try again.');
+        fireEvent.click(await screen.findByText('Note 1'));
+        await screen.findByText('Body 1');
+        expect(tree.hidden).toBe(true);
+      } finally {
+        log.mockRestore();
+      }
+    });
+  });
+
   it.each(['/notes/42/', '/notes/42'])(
     'opens %s, persists the selection and replaces the link in browser history',
     async (path) => {
       const router = createRouter(path);
       render(<RouterProvider router={router} />);
 
-      await waitFor(() => {
-        expect(screen.getByTestId('editor').textContent).toBe('Body 42');
-      });
+      await screen.findByText('Body 42');
       expect(router.state.location.pathname).toBe('/notes/');
       expect(localStorage.getItem(StorageKeys.NotesSelectedNoteId)).toBe('42');
       expect(JSON.parse(localStorage.getItem(StorageKeys.NotesHistory) ?? '[]')).toEqual([1, 42]);
@@ -287,16 +352,12 @@ describe('opening a note from its URL', () => {
   it('opens another linked note when the Notes workspace is already mounted', async () => {
     const router = createRouter('/notes/42/');
     render(<RouterProvider router={router} />);
-    await waitFor(() => {
-      expect(screen.getByTestId('editor').textContent).toBe('Body 42');
-    });
+    await screen.findByText('Body 42');
 
     await act(async () => {
       await router.navigate('/notes/43/');
     });
-    await waitFor(() => {
-      expect(screen.getByTestId('editor').textContent).toBe('Body 43');
-    });
+    await screen.findByText('Body 43');
     expect(router.state.location.pathname).toBe('/notes/');
     expect(localStorage.getItem(StorageKeys.NotesSelectedNoteId)).toBe('43');
   });
@@ -304,9 +365,7 @@ describe('opening a note from its URL', () => {
   it('shows fresh content when reopening the link to the selected note', async () => {
     const router = createRouter('/notes/42/');
     render(<RouterProvider router={router} />);
-    await waitFor(() => {
-      expect(screen.getByTestId('editor').textContent).toBe('Body 42');
-    });
+    await screen.findByText('Body 42');
     apiMocks.getNote.mockImplementation(async (id: number) => {
       return {
         data: {
@@ -322,10 +381,8 @@ describe('opening a note from its URL', () => {
       await router.navigate('/notes/42/');
     });
 
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/notes/');
-      expect(screen.getByTestId('editor').textContent).toBe('Updated on the server');
-    });
+    await screen.findByText('Updated on the server');
+    expect(router.state.location.pathname).toBe('/notes/');
     expect(localStorage.getItem(StorageKeys.NotesSelectedNoteId)).toBe('42');
     expect(JSON.parse(localStorage.getItem(StorageKeys.NotesHistory) ?? '[]')).toEqual([1, 42]);
   });
@@ -346,9 +403,7 @@ describe('opening a note from its URL', () => {
       fireEvent.submit(screen.getByRole('button', { name: 'Sign in' }).closest('form')!);
     }
 
-    await waitFor(() => {
-      expect(screen.getByTestId('editor').textContent).toBe('Body 42');
-    });
+    await screen.findByText('Body 42');
     expect(router.state.location.pathname).toBe('/notes/');
     await act(async () => {
       await router.navigate(-1);

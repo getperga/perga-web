@@ -3,11 +3,14 @@ import type { Editor } from '@tiptap/react';
 import { ImagePlus, Paperclip, Pin } from 'lucide-react';
 
 import { Icon } from '@common/components';
+
+import { MobileFormattingToolbar } from './MobileFormattingToolbar';
 import { editorIcons } from '../notes_editor_icons';
 import { normalizeLinkHref } from '../extensions/noteLink';
 
 interface MenuBarProps {
   editor: Editor | null;
+  isMobile?: boolean;
   onFindClick?: () => void;
   isPinned?: boolean;
   isInTrash?: boolean;
@@ -19,6 +22,7 @@ interface MenuBarProps {
 
 export const NotesEditorMenuBar: React.FC<MenuBarProps> = ({
   editor,
+  isMobile = false,
   onFindClick,
   isPinned = false,
   isInTrash = false,
@@ -157,8 +161,8 @@ export const NotesEditorMenuBar: React.FC<MenuBarProps> = ({
     },
   ];
 
-  return (
-    <div className="flex flex-wrap items-center gap-1 pb-4 border-b border-border-main">
+  const controls = (
+    <>
       {buttons.map((btn) => (
         <button
           key={btn.title}
@@ -238,6 +242,16 @@ export const NotesEditorMenuBar: React.FC<MenuBarProps> = ({
           <Icon name="search" size={18} />
         </button>
       )}
+    </>
+  );
+
+  if (isMobile) {
+    return <MobileFormattingToolbar>{controls}</MobileFormattingToolbar>;
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-1 border-b border-border-main pb-4">
+      {controls}
     </div>
   );
 };

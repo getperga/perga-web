@@ -33,6 +33,7 @@ export const NotesFoldersNote = ({
     handleSetNotePinned,
     handleDuplicateNote,
     handleMoveNote,
+    mobileNavigation,
   } = useNotes();
   const isInTrash = trashItemIds.noteIds.includes(note.id);
   const moveNote = useCallback(
@@ -60,6 +61,9 @@ export const NotesFoldersNote = ({
   }, [isEditing]);
 
   const handleSelect = () => {
+    if (mobileNavigation && isEditing) {
+      return;
+    }
     onSelect(note.id);
     focusEditor();
   };

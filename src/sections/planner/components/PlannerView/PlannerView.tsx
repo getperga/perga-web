@@ -162,7 +162,7 @@ const PlannerView: React.FC<PlannerViewProps> = ({
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain">
       {days.map((plannerDay) => {
         const isSaturday = plannerDay.getDay() === 6;
         const isMergedWeekend = preferences?.merge_weekends && isSaturday;
@@ -184,7 +184,7 @@ const PlannerView: React.FC<PlannerViewProps> = ({
             onSnoozeDayItem={handleSnoozeDayItem}
             useCompactActions={useCompactActions}
             isMergedWeekend={isMergedWeekend}
-            extraClassName="min-h-[45vh] flex-none"
+            extraClassName="min-h-40 md:min-h-[45vh] flex-none"
           />
         );
       })}

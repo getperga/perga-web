@@ -154,7 +154,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Search" className="max-w-2xl">
-      <div className="p-4 flex flex-col min-h-0 flex-1">
+      <div className="p-4 max-sm:px-2 flex flex-col min-h-0 flex-1">
         <div className="flex items-center bg-bg-hover rounded text-text-main shrink-0">
           <Icon name="search" size={20} className="ml-2 opacity-60 shrink-0" />
           <input
@@ -164,11 +164,11 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleInputKeyDown}
             placeholder="Search notes or jump to a section..."
-            className="flex-1 bg-transparent border-none focus:outline-none focus:ring-0 p-2 text-sm"
+            className="flex-1 max-md:min-w-0 max-sm:placeholder:text-sm bg-transparent border-none focus:outline-none focus:ring-0 p-2 max-sm:pl-1 text-base md:text-sm"
           />
         </div>
 
-        <div className="mt-2 min-h-40 max-h-[60vh] sm:max-h-[36rem] overflow-y-auto">
+        <div className="mt-2 min-h-0 md:min-h-40 max-h-[60vh] sm:max-h-[36rem] overflow-y-auto">
           {isTyping ? (
             searchStatus === 'error' ? (
               <div className="p-2 text-sm text-text-main/60">Search failed. Please try again.</div>

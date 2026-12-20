@@ -96,7 +96,7 @@ export const PlannerDigestTimeInput: React.FC<PlannerDigestTimeInputProps> = ({
                 <div aria-hidden="true" className="pt-2 pb-1 text-center text-xs text-text-muted">
                   {unit}
                 </div>
-                <div className="max-h-56 overflow-y-auto overscroll-contain pb-1">
+                <div className="max-h-56 max-md:max-h-[min(14rem,40dvh)] overflow-y-auto overscroll-contain pb-1">
                   {Array.from({ length: count }, (_, index) => {
                     const part = String(index).padStart(2, '0');
                     return (
