@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Clock } from 'lucide-react';
 
 import { Link } from 'react-router-dom';
 
@@ -13,6 +12,8 @@ import { useToast } from '@common/contexts/toast/useToast';
 import { useIsMobile } from '@common/hooks/useIsMobile';
 import { useSettingsAgendas } from '@planner/hooks/useSettingsAgendas';
 import AgendaLine from '@settings/components/SettingsPlanner/AgendaLine/AgendaLine';
+
+import { PlannerDigestTimeInput } from './PlannerDigestTimeInput';
 
 export const SettingsPlanner: React.FC = () => {
   const isMobile = useIsMobile();
@@ -29,8 +30,7 @@ export const SettingsPlanner: React.FC = () => {
   const [weekStartDay, setWeekStartDay] = useState<WeekStartDayDTO>('monday');
   const [mergeWeekends, setMergeWeekends] = useState(false);
   const [isPlannerDigestEnabled, setIsDigestEnabled] = useState(false);
-  const [plannerDigestTime, setplannerDigestTime] = useState('');
-  const digestTimeRef = useRef<HTMLInputElement>(null);
+  const [plannerDigestTime, setPlannerDigestTime] = useState('');
   const [isHelpVisible, setIsHelpVisible] = useState(false);
   const helpId = useId();
   const isEmailAvailable = preferences?.is_email_available === true;
@@ -49,7 +49,7 @@ export const SettingsPlanner: React.FC = () => {
       setWeekStartDay(preferences.week_start_day);
       setMergeWeekends(preferences.merge_weekends);
       setIsDigestEnabled(preferences.is_planner_digest_enabled);
-      setplannerDigestTime(preferences.planner_digest_time.slice(0, 5));
+      setPlannerDigestTime(preferences.planner_digest_time.slice(0, 5));
     }
   }, [preferences]);
 
@@ -84,7 +84,7 @@ export const SettingsPlanner: React.FC = () => {
 
       if (Object.values(settingsData).some((value) => value !== undefined)) {
         await updatePreferences(settingsData);
-        showToast('Planner settings updated successfully', 'success');
+        showToast('Preferences updated successfully', 'success');
         await fetchUser();
       } else {
         showError('No changes to update.');
@@ -287,42 +287,12 @@ export const SettingsPlanner: React.FC = () => {
                 <label htmlFor="planner-digest-time" className="text-sm text-text-main">
                   Planner digest time
                 </label>
-                <div className="relative">
-                  <input
-                    id="planner-digest-time"
-                    ref={digestTimeRef}
-                    type="time"
-                    required
-                    step={60}
-                    value={plannerDigestTime}
-                    disabled={!isPlannerDigestEnabled || isDigestUnavailable || isUpdatingSettings}
-                    onChange={(event) => {
-                      setplannerDigestTime(event.target.value);
-                    }}
-                    className="w-full border border-border-main rounded bg-bg-main py-1.5 px-2 text-text-main text-sm scheme-light dark:scheme-dark [&::-webkit-calendar-picker-indicator]:opacity-0"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Choose digest time"
-                    disabled={!isPlannerDigestEnabled || isDigestUnavailable || isUpdatingSettings}
-                    onClick={() => {
-                      const input = digestTimeRef.current;
-                      if (!input) {
-                        return;
-                      }
-
-                      if (input.showPicker) {
-                        input.showPicker();
-                        return;
-                      }
-
-                      input.focus();
-                    }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted rounded focus-visible:outline-2 focus-visible:outline-blue-500"
-                  >
-                    <Clock size={16} aria-hidden="true" />
-                  </button>
-                </div>
+                <PlannerDigestTimeInput
+                  id="planner-digest-time"
+                  value={plannerDigestTime}
+                  disabled={!isPlannerDigestEnabled || isDigestUnavailable || isUpdatingSettings}
+                  onChange={setPlannerDigestTime}
+                />
               </div>
               <p className="text-sm text-text-muted mt-3">
                 Timezone: {preferences?.timezone ?? 'not set'}.{' '}
