@@ -20,11 +20,7 @@ const plannerEditorSchema = new Schema({
       selectable: false,
       attrs: { id: {}, title: {} },
       toDOM: (node) => {
-        return [
-          'span',
-          { class: 'text-link underline underline-offset-2', contenteditable: 'false' },
-          node.attrs.title,
-        ];
+        return ['span', { class: 'text-link', contenteditable: 'false' }, node.attrs.title];
       },
       leafText: (node) => {
         return node.attrs.title;

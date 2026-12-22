@@ -71,10 +71,17 @@ export const PlannerItemText = (props: PlannerItemTextProps) => {
             onClick={(event) => {
               event.stopPropagation();
             }}
-            className={`inline-flex max-w-full cursor-pointer align-baseline hover:opacity-75 ${isFinished ? 'line-through' : 'text-link'}`}
+            className={`group/note inline-flex max-w-full items-baseline cursor-pointer ${isFinished ? 'line-through' : 'text-link'}`}
           >
-            <Icon name="note" size={16} fill="currentColor" className="mt-1 mr-0.5 shrink-0" />
-            <span className="min-w-0 underline underline-offset-2">{note.title}</span>
+            <Icon
+              name="note"
+              size={16}
+              fill="currentColor"
+              className="mt-1 mr-0.5 shrink-0 self-start"
+            />
+            <span className="min-w-0 underline-offset-2 group-hover/note:underline">
+              {note.title}
+            </span>
           </Link>
         );
       })}
