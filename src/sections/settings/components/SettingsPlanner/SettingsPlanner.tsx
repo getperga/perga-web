@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Clock } from 'lucide-react';
 
 import { Link } from 'react-router-dom';
 
@@ -13,6 +12,8 @@ import { useToast } from '@common/contexts/toast/useToast';
 import { useIsMobile } from '@common/hooks/useIsMobile';
 import { useSettingsAgendas } from '@planner/hooks/useSettingsAgendas';
 import AgendaLine from '@settings/components/SettingsPlanner/AgendaLine/AgendaLine';
+
+import { PlannerDigestTimeInput } from './PlannerDigestTimeInput';
 
 export const SettingsPlanner: React.FC = () => {
   const isMobile = useIsMobile();
@@ -29,8 +30,7 @@ export const SettingsPlanner: React.FC = () => {
   const [weekStartDay, setWeekStartDay] = useState<WeekStartDayDTO>('monday');
   const [mergeWeekends, setMergeWeekends] = useState(false);
   const [isPlannerDigestEnabled, setIsDigestEnabled] = useState(false);
-  const [plannerDigestTime, setplannerDigestTime] = useState('');
-  const digestTimeRef = useRef<HTMLInputElement>(null);
+  const [plannerDigestTime, setPlannerDigestTime] = useState('');
   const [isHelpVisible, setIsHelpVisible] = useState(false);
   const helpId = useId();
   const isEmailAvailable = preferences?.is_email_available === true;
@@ -49,7 +49,7 @@ export const SettingsPlanner: React.FC = () => {
       setWeekStartDay(preferences.week_start_day);
       setMergeWeekends(preferences.merge_weekends);
       setIsDigestEnabled(preferences.is_planner_digest_enabled);
-      setplannerDigestTime(preferences.planner_digest_time.slice(0, 5));
+      setPlannerDigestTime(preferences.planner_digest_time.slice(0, 5));
     }
   }, [preferences]);
 
@@ -84,7 +84,7 @@ export const SettingsPlanner: React.FC = () => {
 
       if (Object.values(settingsData).some((value) => value !== undefined)) {
         await updatePreferences(settingsData);
-        showToast('Planner settings updated successfully', 'success');
+        showToast('Preferences updated successfully', 'success');
         await fetchUser();
       } else {
         showError('No changes to update.');
@@ -185,15 +185,16 @@ export const SettingsPlanner: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-10 w-full md:max-w-2/5">
+    <div className="flex flex-col gap-5 md:gap-10 w-full md:max-w-2/5">
       <form onSubmit={handlePlannerSettingsUpdate}>
         <fieldset className="border border-gray-400 rounded p-8">
           <legend className="px-2 text-text-main">Preferences</legend>
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between mt-4 mb-6 gap-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between md:mt-4 mb-6 gap-2 md:gap-4">
             <h4 className="text-text-main text-sm font-medium">Week Starts On</h4>
 
             <Toggle
+              optionClassName="max-md:min-h-11"
               options={weekStartDayOptions}
               value={weekStartDay}
               onChange={setWeekStartDay}
@@ -201,7 +202,7 @@ export const SettingsPlanner: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center justify-between mt-8 mb-6">
+          <div className="flex items-center justify-between mt-5 md:mt-8 mb-6">
             <label htmlFor="mergeWeekends" className="text-text-main text-sm font-medium">
               Merge Weekends
             </label>
@@ -216,9 +217,9 @@ export const SettingsPlanner: React.FC = () => {
           </div>
 
           {isEmailAvailable && (
-            <div className="mt-8 mb-6">
-              <div className="flex items-center justify-between gap-4 mb-5">
-                <div className="flex items-center gap-2">
+            <div className="mt-5 md:mt-8 mb-6">
+              <div className="flex items-center justify-between gap-2 md:gap-4 mb-5 max-md:flex-wrap">
+                <div className="contents md:flex md:items-center md:gap-2">
                   <label
                     htmlFor="planner-digest-enabled"
                     className="text-sm text-text-main font-medium"
@@ -226,7 +227,7 @@ export const SettingsPlanner: React.FC = () => {
                     Planner Digest
                   </label>
                   <span
-                    className="relative inline-flex"
+                    className="contents md:relative md:inline-flex"
                     onMouseEnter={() => {
                       setIsHelpVisible(true);
                     }}
@@ -252,7 +253,7 @@ export const SettingsPlanner: React.FC = () => {
                           setIsHelpVisible(false);
                         }
                       }}
-                      className="text-text-muted hover:text-text-main rounded focus-visible:outline-2 focus-visible:outline-blue-500"
+                      className="max-md:mr-auto max-md:p-1 text-text-muted hover:text-text-main rounded focus-visible:outline-2 focus-visible:outline-blue-500"
                     >
                       <Icon name="question" size={18} />
                     </button>
@@ -260,7 +261,7 @@ export const SettingsPlanner: React.FC = () => {
                       <span
                         id={helpId}
                         role="tooltip"
-                        className="absolute -left-24 bottom-full z-20 mb-2 w-60 rounded border border-border-main bg-bg-main p-3 text-sm text-text-main shadow-lg"
+                        className="max-md:order-last max-md:basis-full max-md:wrap-anywhere md:absolute md:-left-24 md:bottom-full md:z-20 md:mb-2 md:w-60 rounded border border-border-main bg-bg-main p-3 text-sm text-text-main md:shadow-lg"
                       >
                         Receive your daily plan by email at the selected local time, including
                         weekends and days with no tasks. Sent to {user?.email}.
@@ -287,46 +288,19 @@ export const SettingsPlanner: React.FC = () => {
                 <label htmlFor="planner-digest-time" className="text-sm text-text-main">
                   Planner digest time
                 </label>
-                <div className="relative">
-                  <input
-                    id="planner-digest-time"
-                    ref={digestTimeRef}
-                    type="time"
-                    required
-                    step={60}
-                    value={plannerDigestTime}
-                    disabled={!isPlannerDigestEnabled || isDigestUnavailable || isUpdatingSettings}
-                    onChange={(event) => {
-                      setplannerDigestTime(event.target.value);
-                    }}
-                    className="w-full border border-border-main rounded bg-bg-main py-1.5 px-2 text-text-main text-sm scheme-light dark:scheme-dark [&::-webkit-calendar-picker-indicator]:opacity-0"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Choose digest time"
-                    disabled={!isPlannerDigestEnabled || isDigestUnavailable || isUpdatingSettings}
-                    onClick={() => {
-                      const input = digestTimeRef.current;
-                      if (!input) {
-                        return;
-                      }
-
-                      if (input.showPicker) {
-                        input.showPicker();
-                        return;
-                      }
-
-                      input.focus();
-                    }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted rounded focus-visible:outline-2 focus-visible:outline-blue-500"
-                  >
-                    <Clock size={16} aria-hidden="true" />
-                  </button>
-                </div>
+                <PlannerDigestTimeInput
+                  id="planner-digest-time"
+                  value={plannerDigestTime}
+                  disabled={!isPlannerDigestEnabled || isDigestUnavailable || isUpdatingSettings}
+                  onChange={setPlannerDigestTime}
+                />
               </div>
-              <p className="text-sm text-text-muted mt-3">
+              <p className="text-sm text-text-muted mt-3 max-md:wrap-anywhere">
                 Timezone: {preferences?.timezone ?? 'not set'}.{' '}
-                <Link to="/settings/general/#timezone" className="text-blue-500 underline">
+                <Link
+                  to="/settings/general/#timezone"
+                  className="max-md:text-link md:text-blue-500 underline"
+                >
                   {hasTimezone ? 'Change timezone' : 'Choose timezone'}
                 </Link>
               </p>
@@ -350,7 +324,7 @@ export const SettingsPlanner: React.FC = () => {
       <fieldset className="border border-gray-400 rounded p-8">
         <legend className="px-2 text-text-main">Agendas</legend>
 
-        <p className="text-sm text-text-muted mb-10">
+        <p className="text-sm text-text-muted mb-4 md:mb-10">
           Create and manage custom agendas to organize your tasks. A&nbsp;monthly agenda is created
           automatically for each month.
         </p>
@@ -359,7 +333,7 @@ export const SettingsPlanner: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowArchived((prev) => !prev)}
-            className="text-sm text-text-main hover:underline focus:outline-none focus-visible:ring-2
+            className="max-md:min-h-11 text-sm text-text-main hover:underline focus:outline-none focus-visible:ring-2
                            focus-visible:ring-gray-400"
           >
             <span className="inline-flex items-center gap-1">

@@ -36,6 +36,7 @@ interface NotesEditorProps {
 export const NotesEditor: React.FC<NotesEditorProps> = ({ note, onUpdate }) => {
   const {
     trashItemIds,
+    mobileNavigation,
     focusTrigger,
     titleFocusNoteId,
     clearTitleFocusRequest,
@@ -91,7 +92,7 @@ export const NotesEditor: React.FC<NotesEditorProps> = ({ note, onUpdate }) => {
       editorProps: {
         handleClick: (_view, _pos, event) => openLinkOnModifierClick(event),
         attributes: {
-          class: `flex-1 w-full bg-transparent border-none focus:outline-none focus:ring-0 text-text-main resize-none placeholder:text-text-main/30 leading-relaxed overflow-y-auto min-h-[200px] ${
+          class: `flex-1 w-full bg-transparent border-none focus:outline-none focus:ring-0 text-text-main resize-none placeholder:text-text-main/30 leading-relaxed overflow-y-auto min-h-0 md:min-h-[200px] ${
             isInTrash ? 'opacity-50' : ''
           }`,
         },
@@ -238,34 +239,46 @@ export const NotesEditor: React.FC<NotesEditorProps> = ({ note, onUpdate }) => {
 
   return (
     <div
-      className="flex flex-col h-full p-6 space-y-4 overflow-hidden"
+      className="flex flex-col h-full p-4 md:p-6 space-y-3 md:space-y-4 overflow-hidden"
       onKeyDown={handleEditorKeyDown}
     >
       <div className="flex items-center gap-2">
-        <div className="flex shrink-0">
+        {mobileNavigation ? (
           <button
             type="button"
-            onClick={openPreviousNote}
-            disabled={!canOpenPreviousNote}
-            title="Previous note (Alt+Left)"
-            aria-label="Previous note"
-            aria-keyshortcuts="Alt+ArrowLeft"
-            className="p-1 rounded text-text-muted hover:bg-bg-hover hover:text-text-main transition-colors disabled:opacity-30 disabled:pointer-events-none"
+            onClick={mobileNavigation.showFolders}
+            aria-label="Back to folders"
+            title="Back to folders"
+            className="-ml-2 -my-1.5 grid size-11 shrink-0 place-items-center rounded text-text-main active:bg-bg-hover"
           >
-            <ChevronLeft size={20} />
+            <ChevronLeft size={24} aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            onClick={openNextNote}
-            disabled={!canOpenNextNote}
-            title="Next note (Alt+Right)"
-            aria-label="Next note"
-            aria-keyshortcuts="Alt+ArrowRight"
-            className="p-1 rounded text-text-muted hover:bg-bg-hover hover:text-text-main transition-colors disabled:opacity-30 disabled:pointer-events-none"
-          >
-            <ChevronRight size={20} />
-          </button>
-        </div>
+        ) : (
+          <div className="flex shrink-0">
+            <button
+              type="button"
+              onClick={openPreviousNote}
+              disabled={!canOpenPreviousNote}
+              title="Previous note (Alt+Left)"
+              aria-label="Previous note"
+              aria-keyshortcuts="Alt+ArrowLeft"
+              className="p-1 rounded text-text-muted hover:bg-bg-hover hover:text-text-main transition-colors disabled:opacity-30 disabled:pointer-events-none"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              type="button"
+              onClick={openNextNote}
+              disabled={!canOpenNextNote}
+              title="Next note (Alt+Right)"
+              aria-label="Next note"
+              aria-keyshortcuts="Alt+ArrowRight"
+              className="p-1 rounded text-text-muted hover:bg-bg-hover hover:text-text-main transition-colors disabled:opacity-30 disabled:pointer-events-none"
+            >
+              <ChevronRight size={20} />
+            </button>
+          </div>
+        )}
         <input
           ref={titleInputRef}
           type="text"
@@ -279,6 +292,7 @@ export const NotesEditor: React.FC<NotesEditorProps> = ({ note, onUpdate }) => {
       </div>
       <NotesEditorMenuBar
         editor={editor}
+        isMobile={!!mobileNavigation}
         onFindClick={toggleFindBar}
         isPinned={note.is_pinned}
         isInTrash={isInTrash}

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { NotesEditorMenuBar } from './NotesEditorMenuBar';
 import type { Editor } from '@tiptap/react';
+
+import { NotesEditorMenuBar } from './NotesEditorMenuBar';
 
 // Mock the editorIcons to simplify rendering
 vi.mock('../notes_editor_icons', () => ({
@@ -59,6 +60,63 @@ describe('NotesEditorMenuBar', () => {
   it('renders nothing when editor is null', () => {
     const { container } = render(<NotesEditorMenuBar editor={null} />);
     expect(container.firstChild).toBeNull();
+  });
+
+  it('only adds the formatting scrollbar on mobile', () => {
+    const editor = createMockEditor();
+    const { rerender } = render(<NotesEditorMenuBar editor={editor} />);
+    expect(screen.queryByRole('slider', { hidden: true })).toBeNull();
+
+    rerender(<NotesEditorMenuBar editor={editor} isMobile />);
+    expect(screen.getByRole('slider', { hidden: true })).toBeDefined();
+  });
+
+  it('syncs the mobile scrollbar in both directions and hides it when the tools fit', () => {
+    let measure!: () => void;
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          measure = callback;
+        }
+        observe = vi.fn();
+        disconnect = disconnect;
+      },
+    );
+
+    try {
+      const { unmount } = render(<NotesEditorMenuBar editor={createMockEditor()} isMobile />);
+      const slider = screen.getByRole<HTMLInputElement>('slider', { hidden: true });
+      const viewport = slider.previousElementSibling!;
+      let width = 300;
+      Object.defineProperties(viewport, {
+        clientWidth: {
+          get: () => {
+            return width;
+          },
+        },
+        scrollWidth: { value: 900 },
+      });
+      measure();
+      expect(slider.hidden).toBe(false);
+      expect(slider.max).toBe('600');
+      expect(slider.style.getPropertyValue('--thumb-width')).toBe('100px');
+
+      viewport.scrollLeft = 245;
+      fireEvent.scroll(viewport);
+      expect(slider.valueAsNumber).toBe(245);
+      fireEvent.input(slider, { target: { value: '600' } });
+      expect(viewport.scrollLeft).toBe(600);
+
+      width = 900;
+      measure();
+      expect(slider.hidden).toBe(true);
+      unmount();
+      expect(disconnect).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('calls toggleBold when Bold button is clicked', () => {

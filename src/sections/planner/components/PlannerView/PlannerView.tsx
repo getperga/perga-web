@@ -1,6 +1,10 @@
 import React from 'react';
 
-import type { PlannerItemStateDTO, PlannerDayItemDTO } from '@api/planner';
+import type {
+  PlannerItemContentDTO,
+  PlannerDayItemUpdateDTO,
+  PlannerDayItemDTO,
+} from '@api/planner';
 import { getStartOfWeek } from '@common/utils/date_utils';
 import PlannerDay from '@planner/components/PlannerDay/PlannerDay';
 import { PLANNER_DAYS_COUNT } from '@planner/const';
@@ -17,11 +21,8 @@ interface PlannerViewProps {
   handleDayItemDragEnd: () => void;
   getItemsForDate: (date: Date) => PlannerDayItemDTO[];
   handleReorderDayItems: (items: PlannerDayItemDTO[]) => void;
-  handleAddDayItem: (date: Date, itemText: string) => void;
-  handleUpdateDayItem: (
-    itemId: number,
-    changes: { text?: string; day?: string; state?: PlannerItemStateDTO },
-  ) => void;
+  handleAddDayItem: (date: Date, itemContent: PlannerItemContentDTO) => void;
+  handleUpdateDayItem: (itemId: number, changes: PlannerDayItemUpdateDTO) => void;
   handleDeleteDayItem: (itemId: number) => void;
   handleCopyDayItem: (itemId: number, date: Date) => void;
   handleSnoozeDayItem: (itemId: number, date: Date) => void;
@@ -162,7 +163,7 @@ const PlannerView: React.FC<PlannerViewProps> = ({
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain">
       {days.map((plannerDay) => {
         const isSaturday = plannerDay.getDay() === 6;
         const isMergedWeekend = preferences?.merge_weekends && isSaturday;
@@ -184,7 +185,7 @@ const PlannerView: React.FC<PlannerViewProps> = ({
             onSnoozeDayItem={handleSnoozeDayItem}
             useCompactActions={useCompactActions}
             isMergedWeekend={isMergedWeekend}
-            extraClassName="min-h-[45vh] flex-none"
+            extraClassName="min-h-40 md:min-h-[45vh] flex-none"
           />
         );
       })}

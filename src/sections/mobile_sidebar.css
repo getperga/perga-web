@@ -1,0 +1,68 @@
+/* preview the panel without moving focus until the swipe completes */
+#mobile-sidebar[data-opening] {
+  display: block;
+  pointer-events: none;
+}
+
+#mobile-sidebar[data-opening],
+#mobile-sidebar[open] {
+  background-color: rgb(0 0 0 / 40%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #mobile-sidebar {
+    transition:
+      background-color 200ms ease,
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+  }
+
+  #mobile-sidebar > nav {
+    transform: translateX(-100%);
+    transition: transform 200ms ease;
+  }
+
+  #mobile-sidebar[open] > nav {
+    transform: translateX(0);
+  }
+
+  @starting-style {
+    #mobile-sidebar[open] {
+      background-color: transparent;
+    }
+
+    #mobile-sidebar[open] > nav {
+      transform: translateX(-100%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-pinned-notes-overlay {
+    transition:
+      background-color 200ms ease,
+      display 200ms allow-discrete;
+  }
+
+  #mobile-pinned-notes-drawer {
+    transition: transform 200ms ease;
+  }
+
+  .mobile-pinned-notes-overlay[hidden] {
+    background-color: transparent;
+  }
+
+  .mobile-pinned-notes-overlay[hidden] > aside {
+    transform: translateX(100%);
+  }
+
+  @starting-style {
+    .mobile-pinned-notes-overlay:not([hidden]) {
+      background-color: transparent;
+    }
+
+    .mobile-pinned-notes-overlay:not([hidden]) > aside {
+      transform: translateX(100%);
+    }
+  }
+}

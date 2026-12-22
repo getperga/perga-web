@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.12]
+
+### Added
+
+- link notes in planner items by typing '@'
+- swipe gestures for the mobile sidebar and a mobile formatting toolbar for notes
+
+### Changed
+
+- improved mobile layouts
+- updated planner digest time picker
+- updated nginx in the Docker image and npm deps
+
 ## [1.2.11] - 2026-12-07
 
 ### Added

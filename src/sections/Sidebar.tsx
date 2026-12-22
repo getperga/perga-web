@@ -1,13 +1,20 @@
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { Icon } from '@common/components/Icon';
 import { useAuth } from '@common/contexts/auth/useAuth';
 import { triggerRefresh } from '@common/events';
+import { useIsMobile } from '@common/hooks/useIsMobile';
+import { MobileSidebar } from '@sections/MobileSidebar';
 import { SearchModal } from '@sections/search/SearchModal';
 
-export const Sidebar = () => {
+interface SidebarProps {
+  mobileSidebarRef: React.RefObject<HTMLDialogElement | null>;
+}
+
+export const Sidebar = ({ mobileSidebarRef }: SidebarProps) => {
+  const isMobile = useIsMobile();
   const location = useLocation();
   const navigate = useNavigate();
   const { logout } = useAuth();
@@ -38,12 +45,17 @@ export const Sidebar = () => {
     };
   }, []);
 
+  const openSearch = useCallback(() => {
+    mobileSidebarRef.current?.close();
+    setIsSearchOpen(true);
+  }, [mobileSidebarRef]);
+
   // open global search
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setIsSearchOpen(true);
+        openSearch();
       }
     };
 
@@ -51,7 +63,7 @@ export const Sidebar = () => {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [openSearch]);
 
   const navItems = [
     {
@@ -71,8 +83,26 @@ export const Sidebar = () => {
     navigate('/signin/');
   };
 
+  const searchModal = (
+    <SearchModal
+      isOpen={isSearchOpen}
+      onClose={() => {
+        setIsSearchOpen(false);
+      }}
+    />
+  );
+
+  if (isMobile) {
+    return (
+      <>
+        <MobileSidebar dialogRef={mobileSidebarRef} onSearch={openSearch} onLogout={handleLogout} />
+        {searchModal}
+      </>
+    );
+  }
+
   return (
-    <div className="h-screen bg-bg-sidebar flex flex-col transition-all duration-300 fixed w-14 md:w-20 pt-16 md:pt-0">
+    <div className="h-screen bg-bg-sidebar flex flex-col transition-all duration-300 fixed w-20">
       <nav className="flex-grow">
         {navItems.map((item) => (
           <Link
@@ -92,7 +122,7 @@ export const Sidebar = () => {
 
       <div className="mt-auto">
         <button
-          onClick={() => setIsSearchOpen(true)}
+          onClick={openSearch}
           aria-label="Search"
           title="Search (Ctrl+K)"
           className="flex flex-col items-center py-4 w-full hover:bg-bg-sidebar-hover focus:bg-bg-sidebar-hover
@@ -149,7 +179,7 @@ export const Sidebar = () => {
         </button>
       </div>
 
-      <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+      {searchModal}
     </div>
   );
 };

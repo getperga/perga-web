@@ -75,15 +75,18 @@ export const Signup: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-bg-main py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
+    <div className="min-h-screen max-md:shrink-0 flex items-center justify-center bg-bg-main py-5 md:py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-5 md:space-y-8">
         <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-text-main">
+          <h2 className="md:mt-6 text-center text-2xl md:text-3xl font-extrabold text-text-main">
             Create a new account
           </h2>
           <p className="mt-2 text-center text-sm text-text-muted">
             Or{' '}
-            <Link to="/signin/" className="font-medium text-blue-600 hover:text-blue-500">
+            <Link
+              to="/signin/"
+              className="font-medium max-md:text-link md:text-blue-600 hover:text-blue-500"
+            >
               sign in to your existing account
             </Link>
           </p>
@@ -98,7 +101,7 @@ export const Signup: React.FC = () => {
           </div>
         )}
 
-        <div className="mt-8 space-y-6">
+        <div className="md:mt-8 space-y-4 md:space-y-6">
           {GOOGLE_CLIENT_ID && (
             <button
               onClick={() => requestGoogleCode()}
@@ -133,7 +136,7 @@ export const Signup: React.FC = () => {
                   type="text"
                   required
                   className="appearance-none rounded relative block w-full px-3 py-2 border border-border-main
-                             placeholder-gray-500 text-text-main focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                             placeholder-gray-500 text-text-main focus:outline-none focus:ring-blue-500 focus:border-blue-500 md:text-sm"
                   placeholder="johndoe"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -149,7 +152,7 @@ export const Signup: React.FC = () => {
                   type="email"
                   required
                   className="appearance-none rounded relative block w-full px-3 py-2 border border-border-main
-                             placeholder-gray-500 text-text-main focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                             placeholder-gray-500 text-text-main focus:outline-none focus:ring-blue-500 focus:border-blue-500 md:text-sm"
                   placeholder="john@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -165,7 +168,7 @@ export const Signup: React.FC = () => {
                   type="password"
                   required
                   className="appearance-none rounded relative block w-full px-3 py-2 border border-border-main
-                             placeholder-gray-500 text-text-main focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                             placeholder-gray-500 text-text-main focus:outline-none focus:ring-blue-500 focus:border-blue-500 md:text-sm"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -184,7 +187,7 @@ export const Signup: React.FC = () => {
                   type="password"
                   required
                   className="appearance-none rounded relative block w-full px-3 py-2 border border-border-main
-                             placeholder-gray-500 text-text-main focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                             placeholder-gray-500 text-text-main focus:outline-none focus:ring-blue-500 focus:border-blue-500 md:text-sm"
                   placeholder="••••••••"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}

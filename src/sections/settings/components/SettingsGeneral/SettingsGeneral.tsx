@@ -185,9 +185,10 @@ export const SettingsGeneral: React.FC = () => {
       <fieldset className="border border-gray-400 rounded p-8">
         <legend className="px-2 text-text-main">Appearance</legend>
 
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between max-md:flex-wrap max-md:gap-3">
           <label className="text-text-main text-sm font-medium">Theme</label>
           <Toggle
+            optionClassName="max-md:min-h-11 max-md:px-3"
             options={[
               {
                 value: false,
@@ -212,7 +213,7 @@ export const SettingsGeneral: React.FC = () => {
         </div>
       </fieldset>
 
-      <form onSubmit={handleProfileUpdate} className="mt-10">
+      <form onSubmit={handleProfileUpdate} className="mt-5 md:mt-10">
         <fieldset className="border border-gray-400 rounded p-8">
           <legend className="px-2 text-text-main">Edit Profile</legend>
 
@@ -265,7 +266,7 @@ export const SettingsGeneral: React.FC = () => {
       <TimezoneSettings />
 
       <form onSubmit={handlePasswordUpdate}>
-        <fieldset className="border border-gray-400 rounded p-8 mt-10">
+        <fieldset className="border border-gray-400 rounded p-8 mt-5 md:mt-10">
           <legend className="px-2 text-text-main">
             {user?.has_password ? 'Change Password' : 'Set Password'}
           </legend>

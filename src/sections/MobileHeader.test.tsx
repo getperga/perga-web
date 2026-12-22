@@ -20,13 +20,25 @@ const renderHeader = (route: string) =>
   );
 
 describe('MobileHeader pinned notes drawer', () => {
+  it.each(['/settings/general/', '/settings/planner/', '/settings/notes/'])(
+    'keeps the Settings title on %s',
+    (route) => {
+      renderHeader(route);
+      expect(screen.getByRole('heading', { name: 'Settings' })).toBeDefined();
+      expect(screen.queryByRole('button', { name: 'Open pinned notes' })).toBeNull();
+    },
+  );
+
   it('only exposes pinned notes from the Notes route', () => {
     const { unmount } = renderHeader('/planner/');
     expect(screen.queryByRole('button', { name: 'Open pinned notes' })).toBeNull();
 
     unmount();
     renderHeader('/notes/');
-    expect(screen.getByRole('button', { name: 'Open pinned notes' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Notes' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Open pinned notes' }).textContent).toBe(
+      'Pinned notes',
+    );
   });
 
   it('opens the drawer and closes it after selecting a note', () => {

@@ -53,8 +53,14 @@ vi.mock('@notes/context', () => ({
   useNotes: () => notesContext,
 }));
 
-// jsdom does not implement scrollIntoView
+// jsdom lacks the scrolling and range geometry APIs used when the editor regains focus
 Element.prototype.scrollIntoView = vi.fn();
+Range.prototype.getClientRects ??= () => {
+  return document.body.getClientRects();
+};
+Range.prototype.getBoundingClientRect ??= () => {
+  return new DOMRect();
+};
 
 const note: NoteDTO = {
   id: 1,

@@ -1,8 +1,17 @@
 export type PlannerItemStateDTO = 'todo' | 'completed' | 'snoozed' | 'dropped';
 
-export interface BasePlannerItemDTO {
-  id: number;
+export interface PlannerNoteLinkDTO {
+  note_id: number;
+  offset: number;
+}
+
+export interface PlannerItemContentDTO {
   text: string;
+  note_links?: PlannerNoteLinkDTO[];
+}
+
+export interface BasePlannerItemDTO extends PlannerItemContentDTO {
+  id: number;
   state: PlannerItemStateDTO;
   index: number;
 }
@@ -11,14 +20,12 @@ export interface PlannerDayItemDTO extends BasePlannerItemDTO {
   day: string;
 }
 
-export interface PlannerDayItemCreateDTO {
+export interface PlannerDayItemCreateDTO extends PlannerItemContentDTO {
   day: string;
-  text: string;
 }
 
-export interface PlannerDayItemUpdateDTO {
+export interface PlannerDayItemUpdateDTO extends Partial<PlannerItemContentDTO> {
   day?: string;
-  text?: string;
   index?: number;
   state?: PlannerItemStateDTO;
 }
@@ -55,13 +62,11 @@ export interface PlannerAgendasWithItemsDTO {
   items: Record<number, PlannerAgendaItemDTO[]>;
 }
 
-export interface PlannerAgendaItemCreateDTO {
+export interface PlannerAgendaItemCreateDTO extends PlannerItemContentDTO {
   agenda_id: number;
-  text: string;
 }
 
-export interface PlannerAgendaItemUpdateDTO {
-  text?: string;
+export interface PlannerAgendaItemUpdateDTO extends Partial<PlannerItemContentDTO> {
   agenda_id?: number;
   index?: number;
   state?: PlannerItemStateDTO;

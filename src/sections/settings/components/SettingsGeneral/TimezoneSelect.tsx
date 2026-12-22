@@ -123,7 +123,7 @@ export const TimezoneSelect: React.FC<TimezoneSelectProps> = ({
           id={listId}
           role="listbox"
           aria-label="Timezones"
-          className="absolute left-0 top-full z-20 mt-1 max-h-56 w-full overflow-y-auto overscroll-contain rounded border border-border-main bg-bg-main py-1 text-text-main shadow-lg"
+          className="absolute left-0 top-full z-20 mt-1 max-h-56 max-md:max-h-[min(14rem,40dvh)] w-full overflow-y-auto overscroll-contain rounded border border-border-main bg-bg-main py-1 text-text-main shadow-lg"
         >
           {options.map((zone, index) => {
             return (

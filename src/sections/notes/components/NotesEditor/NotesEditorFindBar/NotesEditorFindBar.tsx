@@ -47,7 +47,7 @@ export const NotesEditorFindBar: React.FC<NotesEditorFindBarProps> = ({
         onChange={(event) => onQueryChange(event.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="Find in note..."
-        className="flex-1 bg-transparent border-none focus:outline-none focus:ring-0 p-1.5 text-sm"
+        className="flex-1 max-md:min-w-0 bg-transparent border-none focus:outline-none focus:ring-0 p-1.5 text-sm"
       />
 
       <span className="text-xs text-text-main/60 whitespace-nowrap px-1">
