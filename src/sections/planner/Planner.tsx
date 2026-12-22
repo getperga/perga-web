@@ -5,6 +5,11 @@ import { useAuth } from '@common/contexts/auth/useAuth';
 import { useIsMobile } from '@common/hooks/useIsMobile';
 import { getStartOfWeek } from '@common/utils/date_utils';
 import { StorageKeys } from '@common/utils/storage_keys';
+import { useNotes } from '@notes/context';
+import {
+  indexPlannerNotes,
+  PlannerNotesContext,
+} from '@planner/components/PlannerItemText/plannerNotes';
 import { MobilePlannerLayout } from '@planner/components/MobilePlannerLayout';
 import PlannerAgendas from '@planner/components/PlannerAgendas/PlannerAgendas';
 import PlannerConfig from '@planner/components/PlannerConfig/PlannerConfig';
@@ -20,6 +25,10 @@ const MIN_LEFT_PANE_WIDTH_PERCENT = 30;
 const MAX_LEFT_PANE_WIDTH_PERCENT = 70;
 
 const Planner = () => {
+  const { rootFolder, recentNotes } = useNotes();
+  const noteIndex = useMemo(() => {
+    return indexPlannerNotes(rootFolder, recentNotes);
+  }, [rootFolder, recentNotes]);
   const isMobile = useIsMobile();
   const PlannerLayout = isMobile ? MobilePlannerLayout : TwoPaneLayout;
   const { preferences } = useAuth();
@@ -62,67 +71,69 @@ const Planner = () => {
   } = usePlannerDays(startDate);
 
   return (
-    <PlannerLayout
-      storageKey={StorageKeys.PlannerLeftPaneWidth}
-      defaultLeftWidthPercent={DEFAULT_LEFT_PANE_WIDTH_PERCENT}
-      minLeftWidthPercent={MIN_LEFT_PANE_WIDTH_PERCENT}
-      maxLeftWidthPercent={MAX_LEFT_PANE_WIDTH_PERCENT}
-      leftPane={
-        <>
-          <div className="flex items-center justify-center relative z-10">
-            <div className="flex items-center text-text-main justify-center w-full max-w-md px-2 py-2 md:w-auto md:max-w-none md:p-5 md:gap-3">
-              <PlannerDateSelector
-                isMobile={isMobile}
-                selectedDate={selectedDate}
-                onDateChange={setSelectedDate}
-                viewMode={viewMode}
-              />
+    <PlannerNotesContext.Provider value={noteIndex}>
+      <PlannerLayout
+        storageKey={StorageKeys.PlannerLeftPaneWidth}
+        defaultLeftWidthPercent={DEFAULT_LEFT_PANE_WIDTH_PERCENT}
+        minLeftWidthPercent={MIN_LEFT_PANE_WIDTH_PERCENT}
+        maxLeftWidthPercent={MAX_LEFT_PANE_WIDTH_PERCENT}
+        leftPane={
+          <>
+            <div className="flex items-center justify-center relative z-10">
+              <div className="flex items-center text-text-main justify-center w-full max-w-md px-2 py-2 md:w-auto md:max-w-none md:p-5 md:gap-3">
+                <PlannerDateSelector
+                  isMobile={isMobile}
+                  selectedDate={selectedDate}
+                  onDateChange={setSelectedDate}
+                  viewMode={viewMode}
+                />
+              </div>
+              <div className="absolute right-5 top-1/2 -translate-y-1/2">
+                {!isMobile && <PlannerConfig viewMode={viewMode} onViewModeChange={setViewMode} />}
+              </div>
             </div>
-            <div className="absolute right-5 top-1/2 -translate-y-1/2">
-              {!isMobile && <PlannerConfig viewMode={viewMode} onViewModeChange={setViewMode} />}
-            </div>
-          </div>
 
-          <PlannerView
-            key={isMobile ? selectedDate.toISOString() : undefined}
-            viewMode={viewMode}
+            <PlannerView
+              key={isMobile ? selectedDate.toISOString() : undefined}
+              viewMode={viewMode}
+              selectedDate={selectedDate}
+              preferences={preferences}
+              daysItems={daysItems}
+              dragDayItem={dragDayItem}
+              handleDayItemDragStart={handleDayItemDragStart}
+              handleDayItemDragEnd={handleDayItemDragEnd}
+              getItemsForDate={getItemsForDate}
+              handleReorderDayItems={handleReorderDayItems}
+              handleAddDayItem={handleAddDayItem}
+              handleUpdateDayItem={handleUpdateDayItem}
+              handleDeleteDayItem={handleDeleteDayItem}
+              handleCopyDayItem={handleCopyDayItem}
+              handleSnoozeDayItem={handleSnoozeDayItem}
+              useCompactActions={isMobile}
+            />
+          </>
+        }
+        rightPane={
+          <PlannerAgendas
+            plannerAgendas={plannerAgendas}
+            plannerAgendaItems={plannerAgendaItems}
+            dragAgendaItem={dragAgendaItem}
+            onDragStartAgendaItem={handleDragStartAgendaItem}
+            onDragEndAgendaItem={handleDragEndAgendaItem}
+            onReorderAgendaItems={handleReorderAgendaItems}
+            onAddAgendaItem={handleAddAgendaItem}
+            onUpdateAgendaItem={handleUpdateAgendaItem}
+            onDeleteAgendaItem={handleDeleteAgendaItem}
+            onCopyAgendaItem={handleCopyAgendaItem}
+            onMoveAgendaItem={handleMoveAgendaItem}
+            onCopyAgendaItemToDay={handleAddDayItem}
             selectedDate={selectedDate}
-            preferences={preferences}
-            daysItems={daysItems}
-            dragDayItem={dragDayItem}
-            handleDayItemDragStart={handleDayItemDragStart}
-            handleDayItemDragEnd={handleDayItemDragEnd}
-            getItemsForDate={getItemsForDate}
-            handleReorderDayItems={handleReorderDayItems}
-            handleAddDayItem={handleAddDayItem}
-            handleUpdateDayItem={handleUpdateDayItem}
-            handleDeleteDayItem={handleDeleteDayItem}
-            handleCopyDayItem={handleCopyDayItem}
-            handleSnoozeDayItem={handleSnoozeDayItem}
-            useCompactActions={isMobile}
+            copyAgendasMap={copyAgendasMap}
+            fetchAgendasBySelectedDate={fetchAgendasBySelectedDate}
           />
-        </>
-      }
-      rightPane={
-        <PlannerAgendas
-          plannerAgendas={plannerAgendas}
-          plannerAgendaItems={plannerAgendaItems}
-          dragAgendaItem={dragAgendaItem}
-          onDragStartAgendaItem={handleDragStartAgendaItem}
-          onDragEndAgendaItem={handleDragEndAgendaItem}
-          onReorderAgendaItems={handleReorderAgendaItems}
-          onAddAgendaItem={handleAddAgendaItem}
-          onUpdateAgendaItem={handleUpdateAgendaItem}
-          onDeleteAgendaItem={handleDeleteAgendaItem}
-          onCopyAgendaItem={handleCopyAgendaItem}
-          onMoveAgendaItem={handleMoveAgendaItem}
-          onCopyAgendaItemToDay={(date: Date, text: string) => handleAddDayItem(date, text)}
-          selectedDate={selectedDate}
-          copyAgendasMap={copyAgendasMap}
-          fetchAgendasBySelectedDate={fetchAgendasBySelectedDate}
-        />
-      }
-    />
+        }
+      />
+    </PlannerNotesContext.Provider>
   );
 };
 

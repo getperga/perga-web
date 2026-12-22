@@ -1,6 +1,11 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
-import type { PlannerItemStateDTO, PlannerAgendaDTO, PlannerAgendaItemDTO } from '@api/planner';
+import type {
+  PlannerItemContentDTO,
+  PlannerAgendaItemUpdateDTO,
+  PlannerAgendaDTO,
+  PlannerAgendaItemDTO,
+} from '@api/planner';
 import {
   getPlannerAgendasWithItems,
   createPlannerAgendaItem,
@@ -128,15 +133,15 @@ export const usePlannerAgendas = (selectedDate: Date) => {
     [fetchAgendasWithItems, selectedDate],
   );
 
-  const handleAddAgendaItem = async (agendaId: number, text: string) => {
-    if (!text.trim()) {
+  const handleAddAgendaItem = async (agendaId: number, itemContent: PlannerItemContentDTO) => {
+    if (!itemContent.text.trim()) {
       return;
     }
 
     try {
       const response = await createPlannerAgendaItem({
         agenda_id: agendaId,
-        text,
+        ...itemContent,
       });
       setAgendaItemsAndCache(
         (currentItems) => ({
@@ -147,13 +152,14 @@ export const usePlannerAgendas = (selectedDate: Date) => {
       );
     } catch (error) {
       console.error('Error adding planner agenda item:', error);
+      showError('Failed to add item, please try again');
     }
   };
 
   const handleUpdateAgendaItem = async (
     itemId: number,
     agendaId: number,
-    changes: { text?: string; state?: PlannerItemStateDTO },
+    changes: PlannerAgendaItemUpdateDTO,
   ) => {
     // prevent multiple execution for the same item and empty text
     if (updatingItemsRef.current.has(itemId) || changes.text?.trim() === '') {

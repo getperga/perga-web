@@ -1,6 +1,10 @@
 import React from 'react';
 
-import type { PlannerItemStateDTO, PlannerDayItemDTO } from '@api/planner';
+import type {
+  PlannerItemContentDTO,
+  PlannerDayItemUpdateDTO,
+  PlannerDayItemDTO,
+} from '@api/planner';
 import { formatDateForDisplay, getNextDay } from '@common/utils/date_utils';
 import DayItem from '@planner/components/PlannerDay/PlannerDayItem/PlannerDayItem';
 
@@ -12,11 +16,8 @@ interface PlannerDayProps {
   onDragEndDayItem: () => void;
   getItemsForDate: (date: Date) => PlannerDayItemDTO[];
   onReorderDayItems: (items: PlannerDayItemDTO[]) => void;
-  onAddDayItem: (date: Date, itemText: string) => void;
-  onUpdateDayItem: (
-    itemId: number,
-    changes: { text?: string; day?: string; state?: PlannerItemStateDTO },
-  ) => void;
+  onAddDayItem: (date: Date, itemContent: PlannerItemContentDTO) => void;
+  onUpdateDayItem: (itemId: number, changes: PlannerDayItemUpdateDTO) => void;
   onDeleteDayItem: (itemId: number) => void;
   onCopyDayItem: (itemId: number, date: Date) => void;
   onSnoozeDayItem: (itemId: number, date: Date) => void;
@@ -50,9 +51,9 @@ const PlannerDay: React.FC<PlannerDayProps> = ({
     index: -1,
   };
 
-  const handleEmptyItemEdit = (_itemId: number, changes: { text?: string }) => {
+  const handleNewDayItemSave = (_itemId: number, changes: PlannerDayItemUpdateDTO) => {
     if (changes.text?.trim()) {
-      onAddDayItem(date, changes.text);
+      onAddDayItem(date, { text: changes.text, note_links: changes.note_links });
     }
   };
 
@@ -100,7 +101,7 @@ const PlannerDay: React.FC<PlannerDayProps> = ({
 
         <DayItem
           item={emptyDayItem}
-          onUpdateItem={handleEmptyItemEdit}
+          onUpdateItem={handleNewDayItemSave}
           useCompactActions={useCompactActions}
         />
       </div>

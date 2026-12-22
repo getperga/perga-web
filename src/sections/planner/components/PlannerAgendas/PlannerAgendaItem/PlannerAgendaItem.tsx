@@ -1,24 +1,27 @@
-import { useState, useRef, KeyboardEvent, useEffect } from 'react';
+import { useState } from 'react';
 import * as React from 'react';
 
-import type { PlannerItemStateDTO, PlannerAgendaItemDTO, PlannerAgendaDTO } from '@api/planner';
+import type {
+  PlannerItemStateDTO,
+  PlannerItemContentDTO,
+  PlannerAgendaItemUpdateDTO,
+  PlannerAgendaItemDTO,
+  PlannerAgendaDTO,
+} from '@api/planner';
 import { Dropdown, DropdownItem, DropdownSubmenu } from '@common/components/Dropdown';
 import { Icon } from '@common/components/Icon';
 import { getNextDay, formatDateForDisplay } from '@common/utils/date_utils';
-import { ITEM_TEXT_MAX_LENGTH } from '@planner/const';
+import { PlannerItemText } from '@planner/components/PlannerItemText/PlannerItemText';
 
 interface AgendaItemProps {
   item: PlannerAgendaItemDTO;
   onDragStartItem?: () => void;
   onDragEndItem?: () => void;
-  onUpdateItem: (
-    itemId: number,
-    changes: { text?: string; day?: string; state?: PlannerItemStateDTO },
-  ) => void;
+  onUpdateItem: (itemId: number, changes: PlannerAgendaItemUpdateDTO) => void;
   onDeleteItem?: (itemId: number) => void;
   onCopyItem?: (itemId: number, toAgendaId: number) => void;
   onMoveItem?: (itemId: number, fromAgendaId: number, toAgendaId: number) => void;
-  onCopyToDay?: (date: Date, text: string) => void;
+  onCopyToDay?: (date: Date, itemContent: PlannerItemContentDTO) => void;
   selectedDate?: Date;
   copyAgendasMap?: {
     currentMonth: PlannerAgendaDTO;
@@ -43,19 +46,6 @@ const PlannerAgendaItem = ({
 
   const [isEditing, setIsEditing] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [value, setValue] = useState(item.text);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // prevent race condition on keyDown and blur events on mobiles
-  const isSavingRef = useRef(false);
-
-  // focus on input when clicking on item
-  useEffect(() => {
-    if (isEditing) {
-      inputRef.current?.focus({ preventScroll: true });
-      isSavingRef.current = false;
-    }
-  }, [isEditing]);
 
   const onToggleCheckbox = () => {
     let newState: PlannerItemStateDTO;
@@ -91,34 +81,6 @@ const PlannerAgendaItem = ({
     onMoveItem?.(item.id, item.agenda_id, toAgendaId);
   };
 
-  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      if (isSavingRef.current) {
-        return;
-      }
-      isSavingRef.current = true;
-
-      if (!isEmptyItem) {
-        setIsEditing(false);
-        onUpdateItem(item.id, { text: value });
-      } else {
-        // For empty item, update but stay in editing mode
-        onUpdateItem(item.id, { text: value });
-        setValue(''); // Clear the input after adding
-        isSavingRef.current = false;
-      }
-    }
-    if (e.key === 'Escape') {
-      if (!isEmptyItem) {
-        setIsEditing(false);
-        setValue(item.text);
-      } else {
-        // For empty item, just clear the input
-        setValue('');
-      }
-    }
-  };
-
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
     e.dataTransfer.setData('text/plain', JSON.stringify(item));
     e.dataTransfer.effectAllowed = 'move';
@@ -134,7 +96,7 @@ const PlannerAgendaItem = ({
     onDragEndItem?.();
   };
 
-  const canDrag: boolean = !isEmptyItem;
+  const canDrag = !isEmptyItem && !isEditing;
   const showCheckbox: boolean = !isEmptyItem;
   const showExtraActions: boolean = !isEmptyItem;
 
@@ -211,39 +173,14 @@ const PlannerAgendaItem = ({
         </div>
       )}
 
-      {isEditing || isEmptyItem ? (
-        <input
-          ref={inputRef}
-          type="text"
-          value={value}
-          maxLength={ITEM_TEXT_MAX_LENGTH}
-          onChange={(e) => {
-            setValue(e.target.value);
-            isSavingRef.current = false;
-          }}
-          onBlur={() => {
-            if (isSavingRef.current) {
-              return;
-            }
-            isSavingRef.current = true;
-
-            setIsEditing(false);
-            onUpdateItem(item.id, { text: value });
-          }}
-          onKeyDown={handleKeyDown}
-          className={`min-w-0 flex-1 bg-transparent border-none focus:outline-none focus:ring-0 pr-1 
-                           ${isEmptyItem ? 'pl-8' : 'pl-1'}`}
-          placeholder={isEmptyItem ? 'Plan ahead for the month' : ''}
-        />
-      ) : (
-        <div
-          onClick={() => setIsEditing(true)}
-          className={`flex-1 px-1 cursor-text max-md:wrap-anywhere md:break-all
-                           ${item.state === 'completed' ? 'line-through text-text-muted' : 'text-text-main'}`}
-        >
-          {item.text}
-        </div>
-      )}
+      <PlannerItemText
+        item={item}
+        isEditing={isEditing}
+        setIsEditing={setIsEditing}
+        onSave={(itemContent) => {
+          onUpdateItem(item.id, itemContent);
+        }}
+      />
 
       {showExtraActions && (
         <div className="flex-none relative opacity-100 md:opacity-0 md:group-hover:opacity-100 text-text-main p-1 bg-transparent transition-opacity">
@@ -266,7 +203,12 @@ const PlannerAgendaItem = ({
                   {copyDates.map((copyDate) => (
                     <DropdownItem
                       key={copyDate.key}
-                      onClick={() => onCopyToDay?.(copyDate.date, item.text)}
+                      onClick={() => {
+                        onCopyToDay?.(copyDate.date, {
+                          text: item.text,
+                          note_links: item.note_links,
+                        });
+                      }}
                     >
                       {copyDate.label}
                     </DropdownItem>

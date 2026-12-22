@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 
 import type {
-  PlannerItemStateDTO,
+  PlannerItemContentDTO,
+  PlannerAgendaItemUpdateDTO,
   PlannerAgendaDTO,
   PlannerAgendaItemDTO,
   PlannerAgendaActionDTO,
@@ -22,16 +23,16 @@ interface AgendasProps {
   onDragStartAgendaItem: (item: PlannerAgendaItemDTO) => void;
   onDragEndAgendaItem: () => void;
   onReorderAgendaItems: (agendaId: number, items: PlannerAgendaItemDTO[]) => void;
-  onAddAgendaItem: (agendaId: number, text: string) => void;
+  onAddAgendaItem: (agendaId: number, itemContent: PlannerItemContentDTO) => void;
   onUpdateAgendaItem: (
     itemId: number,
     agendaId: number,
-    changes: { text?: string; state?: PlannerItemStateDTO },
+    changes: PlannerAgendaItemUpdateDTO,
   ) => void;
   onDeleteAgendaItem: (itemId: number, agendaId: number) => void;
   onCopyAgendaItem: (itemId: number, toAgendaId: number) => void;
   onMoveAgendaItem: (itemId: number, fromAgendaId: number, toAgendaId: number) => void;
-  onCopyAgendaItemToDay?: (date: Date, text: string) => void;
+  onCopyAgendaItemToDay?: (date: Date, itemContent: PlannerItemContentDTO) => void;
   selectedDate: Date;
   copyAgendasMap: {
     currentMonth: PlannerAgendaDTO;
@@ -205,7 +206,10 @@ const PlannerAgendas: React.FC<AgendasProps> = ({
                       }}
                       onUpdateItem={(_, changes) => {
                         if (changes.text?.trim()) {
-                          onAddAgendaItem(agenda.id, changes.text);
+                          onAddAgendaItem(agenda.id, {
+                            text: changes.text,
+                            note_links: changes.note_links,
+                          });
                         }
                       }}
                     />

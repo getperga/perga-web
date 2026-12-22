@@ -1,6 +1,11 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
-import type { PlannerItemStateDTO, PlannerDayItemDTO } from '@api/planner';
+import type {
+  PlannerItemStateDTO,
+  PlannerItemContentDTO,
+  PlannerDayItemUpdateDTO,
+  PlannerDayItemDTO,
+} from '@api/planner';
 import {
   getItemsByRange,
   createPlannerDayItem,
@@ -92,19 +97,20 @@ export const usePlannerDays = (selectedDate: Date) => {
     }
   }, [selectedDateStr, setDaysItemsAndCache]);
 
-  const handleAddDayItem = async (date: Date, itemText: string) => {
-    if (!itemText.trim()) {
+  const handleAddDayItem = async (date: Date, itemContent: PlannerItemContentDTO) => {
+    if (!itemContent.text.trim()) {
       return;
     }
 
     try {
       const response = await createPlannerDayItem({
-        text: itemText,
+        ...itemContent,
         day: formatDateForAPI(date),
       });
       setDaysItemsAndCache((currentItems) => [...currentItems, response.data], true);
     } catch (error) {
       console.error('Error adding day item:', error);
+      showError('Failed to add item, please try again');
     }
   };
 
@@ -117,10 +123,7 @@ export const usePlannerDays = (selectedDate: Date) => {
     }
   };
 
-  const handleUpdateDayItem = async (
-    itemId: number,
-    changes: { text?: string; day?: string; state?: PlannerItemStateDTO },
-  ) => {
+  const handleUpdateDayItem = async (itemId: number, changes: PlannerDayItemUpdateDTO) => {
     // prevent multiple execution for the same item and empty text
     if (updatingItemsRef.current.has(itemId) || changes.text?.trim() === '') {
       return;
