@@ -18,6 +18,7 @@ export interface BasePlannerItemDTO extends PlannerItemContentDTO {
 
 export interface PlannerDayItemDTO extends BasePlannerItemDTO {
   day: string;
+  reminder_time?: string | null;
 }
 
 export interface PlannerDayItemCreateDTO extends PlannerItemContentDTO {
@@ -28,6 +29,7 @@ export interface PlannerDayItemUpdateDTO extends Partial<PlannerItemContentDTO> 
   day?: string;
   index?: number;
   state?: PlannerItemStateDTO;
+  reminder_time?: string | null;
 }
 
 export type PlannerAgendaTypeDTO = 'monthly' | 'custom' | 'archived';
