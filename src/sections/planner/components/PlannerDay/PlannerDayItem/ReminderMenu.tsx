@@ -12,9 +12,34 @@ import {
   ReminderClock,
 } from './reminderTime';
 
-const QUICK_TIMES = ['09:00', '13:00', '18:00'];
+const FUTURE_DAY_QUICK_TIMES = ['09:00', '13:00', '18:00'];
+const TODAY_OFFSETS_MINUTES = [60, 90, 120];
 const EDGE_GAP = 8;
 const MINUTE_MS = 60_000;
+
+const getQuickTimes = (day: string, today: string, now: number, timezone: string) => {
+  if (day !== today) {
+    return FUTURE_DAY_QUICK_TIMES.filter((time) => {
+      return !!getReminderInstant(day, time, timezone);
+    });
+  }
+
+  const currentMinute = Math.floor(now / MINUTE_MS) * MINUTE_MS;
+  const times: string[] = [];
+  for (const minutes of TODAY_OFFSETS_MINUTES) {
+    const target = currentMinute + minutes * MINUTE_MS;
+    const localMinute = formatLocalMinute(target, timezone);
+    if (!localMinute.startsWith(day)) {
+      continue;
+    }
+    const time = localMinute.slice(-5);
+    const instant = getReminderInstant(day, time, timezone);
+    if (instant?.timestamp === target) {
+      times.push(time);
+    }
+  }
+  return times;
+};
 
 interface ReminderMenuProps {
   item: PlannerDayItemDTO;
@@ -35,7 +60,10 @@ export const ReminderMenu = ({ item, anchor, onSave, onClose }: ReminderMenuProp
   const nextMinute = formatLocalMinute(now + MINUTE_MS, timezone || systemZone);
   const instant = timezone && getReminderInstant(item.day, time, timezone);
   const isFuture = !!instant && instant.timestamp > now;
-  const canSchedule = isEmailAvailable && !!timezone && item.day >= today;
+  const hasTimeLeft = item.day >= nextMinute.slice(0, 10);
+  const canSchedule = isEmailAvailable && !!timezone && hasTimeLeft;
+  const minTime = item.day === today ? nextMinute.slice(-5) : undefined;
+  const quickTimes = canSchedule ? getQuickTimes(item.day, today, now, timezone) : [];
   const isEditing = !!item.reminder_time;
 
   useLayoutEffect(() => {
@@ -132,7 +160,7 @@ export const ReminderMenu = ({ item, anchor, onSave, onClose }: ReminderMenuProp
             Settings → General → Timezone
           </a>
         ) : !canSchedule ? (
-          <p>This day has passed.</p>
+          <p>{item.day < today ? 'This day has passed.' : 'No time left today.'}</p>
         ) : (
           <>
             <div className="flex items-start justify-between gap-2">
@@ -146,7 +174,7 @@ export const ReminderMenu = ({ item, anchor, onSave, onClose }: ReminderMenuProp
                   value={time}
                   disabled={isSaving}
                   isInline
-                  min={nextMinute.startsWith(item.day) ? nextMinute.slice(-5) : undefined}
+                  min={minTime}
                   onChange={(value) => {
                     setTime(value);
                     setError('');
@@ -159,15 +187,14 @@ export const ReminderMenu = ({ item, anchor, onSave, onClose }: ReminderMenuProp
                 {timezone} {instant && instant.offset}
               </p>
             )}
-            <div className="flex gap-2">
-              {QUICK_TIMES.map((value) => {
-                const choice = getReminderInstant(item.day, value, timezone);
+            <div className="flex gap-2 empty:hidden">
+              {quickTimes.map((value) => {
                 return (
                   <button
                     key={value}
                     type="button"
                     aria-pressed={time === value}
-                    disabled={isSaving || !choice || choice.timestamp <= now}
+                    disabled={isSaving}
                     className="flex-1 rounded border border-border-main py-2 hover:bg-bg-hover aria-pressed:bg-bg-hover disabled:opacity-40"
                     onClick={() => {
                       setTime(value);

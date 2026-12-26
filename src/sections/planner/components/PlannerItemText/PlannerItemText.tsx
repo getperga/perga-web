@@ -29,6 +29,7 @@ import {
 } from './plannerNotes';
 
 interface PlannerItemTextProps {
+  afterText?: React.ReactNode;
   item: PlannerDayItemDTO | PlannerAgendaItemDTO;
   isEditing: boolean;
   setIsEditing: (value: boolean) => void;
@@ -85,6 +86,7 @@ export const PlannerItemText = (props: PlannerItemTextProps) => {
           </Link>
         );
       })}
+      {props.afterText}
     </div>
   );
 };

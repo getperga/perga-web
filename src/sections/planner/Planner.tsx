@@ -14,6 +14,7 @@ import { MobilePlannerLayout } from '@planner/components/MobilePlannerLayout';
 import PlannerAgendas from '@planner/components/PlannerAgendas/PlannerAgendas';
 import PlannerConfig from '@planner/components/PlannerConfig/PlannerConfig';
 import PlannerDateSelector from '@planner/components/PlannerDateSelector/PlannerDateSelector';
+import { ReminderClock } from '@planner/components/PlannerDay/PlannerDayItem/reminderTime';
 import PlannerView from '@planner/components/PlannerView/PlannerView';
 import { usePlannerAgendas } from '@planner/hooks/usePlannerAgendas';
 import { usePlannerDays } from '@planner/hooks/usePlannerDays';
@@ -57,6 +58,7 @@ const Planner = () => {
     [viewMode, selectedDate, weekStartDay],
   );
   const {
+    now,
     daysItems,
     dragDayItem,
     handleDayItemDragStart,
@@ -93,24 +95,32 @@ const Planner = () => {
               </div>
             </div>
 
-            <PlannerView
-              key={isMobile ? selectedDate.toISOString() : undefined}
-              viewMode={viewMode}
-              selectedDate={selectedDate}
-              preferences={preferences}
-              daysItems={daysItems}
-              dragDayItem={dragDayItem}
-              handleDayItemDragStart={handleDayItemDragStart}
-              handleDayItemDragEnd={handleDayItemDragEnd}
-              getItemsForDate={getItemsForDate}
-              handleReorderDayItems={handleReorderDayItems}
-              handleAddDayItem={handleAddDayItem}
-              handleUpdateDayItem={handleUpdateDayItem}
-              handleDeleteDayItem={handleDeleteDayItem}
-              handleCopyDayItem={handleCopyDayItem}
-              handleSnoozeDayItem={handleSnoozeDayItem}
-              useCompactActions={isMobile}
-            />
+            <ReminderClock.Provider
+              value={{
+                now,
+                timezone: preferences?.timezone || '',
+                isEmailAvailable: !!preferences?.is_email_available,
+              }}
+            >
+              <PlannerView
+                key={isMobile ? selectedDate.toISOString() : undefined}
+                viewMode={viewMode}
+                selectedDate={selectedDate}
+                preferences={preferences}
+                daysItems={daysItems}
+                dragDayItem={dragDayItem}
+                handleDayItemDragStart={handleDayItemDragStart}
+                handleDayItemDragEnd={handleDayItemDragEnd}
+                getItemsForDate={getItemsForDate}
+                handleReorderDayItems={handleReorderDayItems}
+                handleAddDayItem={handleAddDayItem}
+                handleUpdateDayItem={handleUpdateDayItem}
+                handleDeleteDayItem={handleDeleteDayItem}
+                handleCopyDayItem={handleCopyDayItem}
+                handleSnoozeDayItem={handleSnoozeDayItem}
+                useCompactActions={isMobile}
+              />
+            </ReminderClock.Provider>
           </>
         }
         rightPane={

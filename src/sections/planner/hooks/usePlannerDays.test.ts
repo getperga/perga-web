@@ -5,6 +5,7 @@ import { clearPlannerDaysCache, usePlannerDays } from './usePlannerDays';
 
 const apiMocks = vi.hoisted(() => ({
   getItemsByRange: vi.fn(),
+  updateItem: vi.fn(),
 }));
 
 const preferences = vi.hoisted(() => ({ merge_weekends: false }));
@@ -12,7 +13,7 @@ const preferences = vi.hoisted(() => ({ merge_weekends: false }));
 vi.mock('@api/planner', () => ({
   getItemsByRange: apiMocks.getItemsByRange,
   createPlannerDayItem: vi.fn(),
-  updatePlannerDayItem: vi.fn(),
+  updatePlannerDayItem: apiMocks.updateItem,
   deletePlannerDayItem: vi.fn(),
   reorderPlannerDayItems: vi.fn(),
   copyPlannerDayItem: vi.fn(),
@@ -42,6 +43,58 @@ describe('usePlannerDays request ordering', () => {
     clearPlannerDaysCache();
     vi.clearAllMocks();
     preferences.merge_weekends = false;
+  });
+
+  it('serializes a reminder behind an unfinished text save', async () => {
+    const item = {
+      id: 1,
+      day: '2026-01-01',
+      text: 'old',
+      state: 'todo',
+      index: 0,
+      reminder_time: null,
+    };
+    const textSave = deferred<{ data: typeof item }>();
+    apiMocks.getItemsByRange.mockResolvedValueOnce({ data: { [item.day]: [item] } });
+    apiMocks.updateItem.mockReturnValueOnce(textSave.promise).mockResolvedValueOnce({
+      data: { ...item, text: 'new', reminder_time: '18:15' },
+    });
+    const { result } = renderHook(() => {
+      return usePlannerDays(new Date(2026, 0, 1));
+    });
+    await waitFor(() => {
+      expect(result.current.daysItems).toHaveLength(1);
+    });
+    await act(async () => {
+      const first = result.current.handleUpdateDayItem(1, { text: 'new' });
+      const second = result.current.handleUpdateDayItem(1, { reminder_time: '18:15' });
+      expect(apiMocks.updateItem).toHaveBeenCalledTimes(1);
+      textSave.resolve({ data: { ...item, text: 'new' } });
+      await Promise.all([first, second]);
+    });
+    expect(result.current.daysItems[0]).toMatchObject({ text: 'new', reminder_time: '18:15' });
+  });
+
+  it('keeps the reminder time without polling for delivery on return', async () => {
+    const item = {
+      id: 1,
+      day: '2026-01-01',
+      text: 'Dinner',
+      state: 'todo',
+      index: 0,
+      reminder_time: '18:15',
+    };
+    apiMocks.getItemsByRange.mockResolvedValueOnce({ data: { [item.day]: [item] } });
+    const { result } = renderHook(() => {
+      return usePlannerDays(new Date(2026, 0, 1));
+    });
+    await waitFor(() => {
+      expect(result.current.daysItems[0]?.reminder_time).toBe('18:15');
+    });
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(apiMocks.getItemsByRange).toHaveBeenCalledTimes(1);
   });
 
   it('uses separate preferences to merge weekend items', async () => {

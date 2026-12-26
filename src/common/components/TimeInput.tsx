@@ -29,7 +29,9 @@ export const TimeInput: React.FC<TimeInputProps> = ({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const isExpanded = isOpen && !disabled;
-  const parts = (value || '00:00').split(':');
+  const earliestTime = min ?? '00:00';
+  const pickerTime = value < earliestTime ? earliestTime : value;
+  const parts = pickerTime.split(':');
 
   useLayoutEffect(() => {
     if (!isExpanded) {
@@ -109,26 +111,27 @@ export const TimeInput: React.FC<TimeInputProps> = ({
                 <div className="max-h-56 max-md:max-h-[min(14rem,40dvh)] overflow-y-auto overscroll-contain pb-1">
                   {Array.from({ length: count }, (_, index) => {
                     const part = String(index).padStart(2, '0');
+                    const candidate = column === 0 ? `${part}:${parts[1]}` : `${parts[0]}:${part}`;
+                    if (column === 0 ? part < earliestTime.slice(0, 2) : candidate < earliestTime) {
+                      return null;
+                    }
+                    const optionTime = candidate < earliestTime ? earliestTime : candidate;
                     return (
                       <label
                         key={part}
-                        className="relative block cursor-pointer py-2 text-center tabular-nums hover:bg-bg-hover has-disabled:opacity-40 has-checked:bg-bg-hover has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-blue-500"
+                        className="relative block cursor-pointer py-2 text-center tabular-nums hover:bg-bg-hover has-checked:bg-bg-hover has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-blue-500"
                       >
                         <input
-                          disabled={
-                            !!min &&
-                            (column === 0 ? part < min.slice(0, 2) : `${parts[0]}:${part}` < min)
-                          }
                           type="radio"
                           name={`${id}-${label}`}
-                          checked={parts[column] === part}
+                          checked={value === pickerTime && parts[column] === part}
                           onClick={(event) => {
                             if (column === 1 && event.detail > 0) {
                               closePicker();
                             }
                           }}
                           onChange={() => {
-                            onChange(column === 0 ? `${part}:${parts[1]}` : `${parts[0]}:${part}`);
+                            onChange(optionTime);
                           }}
                           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                         />

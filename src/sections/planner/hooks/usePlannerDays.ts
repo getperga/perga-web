@@ -22,6 +22,7 @@ import { formatDateForAPI, getNextDay } from '@common/utils/date_utils';
 import { TtlCache } from '@common/utils/ttl_cache';
 import { PLANNER_DAYS_COUNT } from '@planner/const';
 
+const CLOCK_REFRESH_MS = 30_000;
 const plannerDaysCache = new TtlCache<PlannerDayItemDTO[]>();
 
 export const clearPlannerDaysCache = () => plannerDaysCache.clear();
@@ -36,12 +37,14 @@ export const usePlannerDays = (selectedDate: Date) => {
   const [daysItems, setDaysItems] = useState<PlannerDayItemDTO[]>(
     () => plannerDaysCache.get(cacheKey) ?? [],
   );
+  const [now, setNow] = useState(Date.now);
   const [isDaysRefreshing, setIsDaysRefreshing] = useState(false);
   const [dragDayItem, setDragDayItem] = useState<PlannerDayItemDTO | null>(null);
   const daysAbortControllerRef = useRef<AbortController | null>(null);
 
-  // Lock to prevent multiple updates for the same item
-  const updatingItemsRef = useRef<Set<number>>(new Set());
+  const updatesById = useRef(new Map<number, Promise<void>>());
+  const activeRange = useRef(cacheKey);
+  const mutationVersion = useRef(0);
   const { showError } = useToast();
 
   // Reorder management refs (for optimistic reorder + single API request)
@@ -53,6 +56,13 @@ export const usePlannerDays = (selectedDate: Date) => {
       updater: PlannerDayItemDTO[] | ((currentItems: PlannerDayItemDTO[]) => PlannerDayItemDTO[]),
       invalidateOtherRanges = false,
     ) => {
+      if (activeRange.current !== cacheKey) {
+        plannerDaysCache.clear();
+        return;
+      }
+      if (invalidateOtherRanges) {
+        mutationVersion.current++;
+      }
       setDaysItems((currentItems) => {
         const nextItems = typeof updater === 'function' ? updater(currentItems) : updater;
         if (invalidateOtherRanges) {
@@ -69,6 +79,7 @@ export const usePlannerDays = (selectedDate: Date) => {
   const fetchDaysItems = useCallback(async () => {
     daysAbortControllerRef.current?.abort();
 
+    const version = mutationVersion.current;
     const requestController = new AbortController();
     daysAbortControllerRef.current = requestController;
     setIsDaysRefreshing(true);
@@ -85,7 +96,9 @@ export const usePlannerDays = (selectedDate: Date) => {
         combinedItems.push(...items);
       });
 
-      setDaysItemsAndCache(combinedItems);
+      if (!requestController.signal.aborted && version === mutationVersion.current) {
+        setDaysItemsAndCache(combinedItems);
+      }
     } catch (error) {
       if (!requestController.signal.aborted) {
         console.error('Error fetching all days:', error);
@@ -124,38 +137,68 @@ export const usePlannerDays = (selectedDate: Date) => {
   };
 
   const handleUpdateDayItem = async (itemId: number, changes: PlannerDayItemUpdateDTO) => {
-    // prevent multiple execution for the same item and empty text
-    if (updatingItemsRef.current.has(itemId) || changes.text?.trim() === '') {
+    if (changes.text?.trim() === '') {
       return;
     }
-    updatingItemsRef.current.add(itemId);
-
-    // use optimistic update for better ui interactivity
-    const prev = [...daysItems];
-    const prevItem = prev.find((item) => item.id === itemId);
-    const optimisticItem = { ...prevItem, ...changes } as PlannerDayItemDTO;
-    setDaysItemsAndCache(
-      (currentItems) => currentItems.map((item) => (item.id === itemId ? optimisticItem : item)),
-      true,
-    );
-
+    const previousUpdate = updatesById.current.get(itemId);
+    const saveChanges = async () => {
+      const isReminderUpdate = 'reminder_time' in changes;
+      const previousItem = daysItems.find((item) => {
+        return item.id === itemId;
+      });
+      if (!isReminderUpdate) {
+        setDaysItemsAndCache((items) => {
+          return items.map((item) => {
+            return item.id === itemId ? { ...item, ...changes } : item;
+          });
+        }, true);
+      }
+      try {
+        const { data } = await updatePlannerDayItem(itemId, changes);
+        setDaysItemsAndCache((items) => {
+          return items.map((item) => {
+            return item.id === itemId ? data : item;
+          });
+        }, true);
+        if (
+          changes.day &&
+          !isReminderUpdate &&
+          previousItem?.reminder_time &&
+          !data.reminder_time
+        ) {
+          showError('Reminder removed. Choose a new time.');
+        }
+      } catch (error) {
+        if (activeRange.current === cacheKey) {
+          if (previousItem && !isReminderUpdate && !previousUpdate) {
+            setDaysItemsAndCache((items) => {
+              return items.map((item) => {
+                return item.id === itemId ? previousItem : item;
+              });
+            }, true);
+          }
+          await fetchDaysItems();
+        }
+        if (isReminderUpdate) {
+          throw error;
+        }
+        showError('Failed to update item, please try again');
+      }
+    };
+    const update = previousUpdate ? previousUpdate.then(saveChanges, saveChanges) : saveChanges();
+    updatesById.current.set(itemId, update);
     try {
-      const response = await updatePlannerDayItem(itemId, changes);
-      setDaysItemsAndCache(
-        (currentItems) => currentItems.map((item) => (item.id === itemId ? response.data : item)),
-        true,
-      );
-    } catch (error) {
-      console.error('Error updating day item:', error);
-      setDaysItemsAndCache(prev, true); // restoring previous state
-      showError('Failed to update item, please try again');
+      await update;
     } finally {
-      updatingItemsRef.current.delete(itemId);
+      if (updatesById.current.get(itemId) === update) {
+        updatesById.current.delete(itemId);
+      }
     }
   };
 
   const handleCopyDayItem = async (itemId: number, day: Date) => {
     try {
+      await updatesById.current.get(itemId);
       const response = await copyPlannerDayItem(itemId, formatDateForAPI(day));
 
       // Add the new item to the current state if its date is currently shown
@@ -177,24 +220,35 @@ export const usePlannerDays = (selectedDate: Date) => {
 
   const handleSnoozeDayItem = async (itemId: number, day: Date) => {
     try {
+      await updatesById.current.get(itemId);
       const response = await snoozePlannerDayItem(itemId, formatDateForAPI(day));
 
-      // Update the original item's state to 'snoozed'
-      const updatedItems = daysItems.map((item) =>
-        item.id === itemId ? { ...item, state: 'snoozed' as PlannerItemStateDTO } : item,
-      );
-
       // Add the new item to the current state if its date is currently shown
-      const isDateVisible = Array.from({ length: 7 }).some((_, index) => {
+      const isDateVisible = Array.from({ length: PLANNER_DAYS_COUNT }).some((_, index) => {
         const plannerDay = new Date(selectedDate);
         plannerDay.setDate(plannerDay.getDate() + index);
         return formatDateForAPI(plannerDay) === response.data.day;
       });
 
-      if (isDateVisible) {
-        setDaysItemsAndCache([...updatedItems, response.data], true);
-      } else {
-        setDaysItemsAndCache(updatedItems, true);
+      setDaysItemsAndCache((items) => {
+        const updatedItems = items.map((item) => {
+          return item.id === itemId
+            ? {
+                ...item,
+                state: 'snoozed' as PlannerItemStateDTO,
+                reminder_time: null,
+              }
+            : item;
+        });
+        return isDateVisible ? [...updatedItems, response.data] : updatedItems;
+      }, true);
+      if (
+        !response.data.reminder_time &&
+        daysItems.some((item) => {
+          return item.id === itemId && !!item.reminder_time;
+        })
+      ) {
+        showError('Reminder removed. Choose a new time.');
       }
     } catch (error) {
       console.error('Error snoozing day item:', error);
@@ -265,6 +319,7 @@ export const usePlannerDays = (selectedDate: Date) => {
 
   // Fetch items when selected date changes
   useEffect(() => {
+    activeRange.current = cacheKey;
     setDaysItems(plannerDaysCache.get(cacheKey) ?? []);
     void fetchDaysItems();
   }, [cacheKey, fetchDaysItems]);
@@ -276,6 +331,20 @@ export const usePlannerDays = (selectedDate: Date) => {
     },
     [],
   );
+
+  useEffect(() => {
+    const refreshClock = () => {
+      if (!document.hidden) {
+        setNow(Date.now());
+      }
+    };
+    const timer = window.setInterval(refreshClock, CLOCK_REFRESH_MS);
+    document.addEventListener('visibilitychange', refreshClock);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshClock);
+    };
+  }, []);
 
   // Refresh listener
   useEffect(() => {
@@ -289,6 +358,7 @@ export const usePlannerDays = (selectedDate: Date) => {
   }, [fetchDaysItems]);
 
   return {
+    now,
     daysItems,
     isDaysRefreshing,
     dragDayItem,
