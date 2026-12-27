@@ -7,6 +7,7 @@ import { TimeInput } from '@common/components/TimeInput';
 
 import {
   formatLocalMinute,
+  getActiveReminderTime,
   getReminderDateLabel,
   getReminderInstant,
   ReminderClock,
@@ -52,7 +53,8 @@ export const ReminderMenu = ({ item, anchor, onSave, onClose }: ReminderMenuProp
   const { now, timezone, isEmailAvailable } = useContext(ReminderClock);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputId = useId();
-  const [time, setTime] = useState(item.reminder_time ?? '');
+  const reminderTime = getActiveReminderTime(item);
+  const [time, setTime] = useState(reminderTime ?? '');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const systemZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -64,7 +66,7 @@ export const ReminderMenu = ({ item, anchor, onSave, onClose }: ReminderMenuProp
   const canSchedule = isEmailAvailable && !!timezone && hasTimeLeft;
   const minTime = item.day === today ? nextMinute.slice(-5) : undefined;
   const quickTimes = canSchedule ? getQuickTimes(item.day, today, now, timezone) : [];
-  const isEditing = !!item.reminder_time;
+  const isEditing = !!reminderTime;
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;

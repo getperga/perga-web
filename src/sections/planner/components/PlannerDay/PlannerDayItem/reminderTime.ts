@@ -1,5 +1,11 @@
 import { createContext } from 'react';
 
+import type { PlannerDayItemDTO } from '@api/planner';
+
+export const getActiveReminderTime = (item: PlannerDayItemDTO) => {
+  return item.is_reminder_sent ? null : item.reminder_time;
+};
+
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 

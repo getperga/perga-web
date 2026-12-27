@@ -9,7 +9,7 @@ import PlannerCalendar from '@planner/components/PlannerCalendar/PlannerCalendar
 import { PlannerItemText } from '@planner/components/PlannerItemText/PlannerItemText';
 
 import { ReminderMenu } from './ReminderMenu';
-import { formatLocalMinute, ReminderClock } from './reminderTime';
+import { formatLocalMinute, getActiveReminderTime, ReminderClock } from './reminderTime';
 
 interface DayItemProps {
   item: PlannerDayItemDTO;
@@ -36,11 +36,12 @@ const PlannerDayItem = ({
   const { now, timezone } = useContext(ReminderClock);
   const rowRef = useRef<HTMLDivElement>(null);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const hasReminder = !!item.reminder_time && item.state === 'todo';
+  const reminderTime = getActiveReminderTime(item);
+  const hasReminder = !!reminderTime && item.state === 'todo';
   const canAddReminder =
     item.id > 0 &&
     item.state === 'todo' &&
-    item.reminder_time === null &&
+    reminderTime === null &&
     item.day >=
       formatLocalMinute(now, timezone || Intl.DateTimeFormat().resolvedOptions().timeZone).slice(
         0,
@@ -174,7 +175,7 @@ const PlannerDayItem = ({
               }}
             >
               <Bell size={14} />
-              {item.reminder_time}
+              {reminderTime}
             </button>
           )
         }
@@ -201,7 +202,7 @@ const PlannerDayItem = ({
                     setAnchor(event.currentTarget);
                   }}
                 >
-                  <Bell size={20} />
+                  <Bell size={20} className="-translate-y-px" />
                 </button>
               )}
               <Dropdown

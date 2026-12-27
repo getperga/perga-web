@@ -60,6 +60,36 @@ it('uses the actual Sunday in the compact menu and submits only the reminder', a
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
+it.each([false, true])(
+  'hides a sent reminder and allows another one (compact: %s)',
+  async (useCompactActions) => {
+    const user = userEvent.setup();
+    const update = vi.fn();
+    const item = {
+      ...plannerItem,
+      day: '2026-01-03',
+      reminder_time: '11:00',
+      is_reminder_sent: true,
+    };
+    const { container } = render(
+      <ReminderClock.Provider value={clock}>
+        <PlannerDayItem item={item} useCompactActions={useCompactActions} onUpdateItem={update} />
+      </ReminderClock.Provider>,
+    );
+    expect(screen.queryByText('11:00')).toBeNull();
+    expect(container.querySelector('[data-reminder]:not([aria-label="Remind me"])')).toBeNull();
+    if (useCompactActions) {
+      await user.click(screen.getByLabelText('Extra actions'));
+    }
+    await user.click(screen.getByLabelText('Remind me'));
+    expect(screen.queryByText('Remove')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(screen.getByText('13:30'));
+    await user.click(screen.getByText('Set reminder'));
+    expect(update).toHaveBeenCalledWith(1, { reminder_time: '13:30' });
+  },
+);
+
 it('keeps the original badge and the edited value on failure, then removes it', async () => {
   const user = userEvent.setup();
   const update = vi.fn().mockRejectedValueOnce(new Error('offline'));

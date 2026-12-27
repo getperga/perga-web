@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { triggerRefresh } from '@common/events';
+
 import { clearPlannerDaysCache, usePlannerDays } from './usePlannerDays';
 
 const apiMocks = vi.hoisted(() => ({
@@ -8,7 +10,7 @@ const apiMocks = vi.hoisted(() => ({
   updateItem: vi.fn(),
 }));
 
-const preferences = vi.hoisted(() => ({ merge_weekends: false }));
+const preferences = vi.hoisted(() => ({ merge_weekends: false, timezone: 'UTC' }));
 
 vi.mock('@api/planner', () => ({
   getItemsByRange: apiMocks.getItemsByRange,
@@ -73,6 +75,40 @@ describe('usePlannerDays request ordering', () => {
       await Promise.all([first, second]);
     });
     expect(result.current.daysItems[0]).toMatchObject({ text: 'new', reminder_time: '18:15' });
+  });
+
+  it('updates sent reminders on planner refresh without polling', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-01-01T18:14:30Z'));
+      const item = {
+        id: 1,
+        day: '2026-01-01',
+        state: 'todo',
+        reminder_time: '18:15',
+        is_reminder_sent: false,
+      };
+      const pending = { data: { [item.day]: [item] } };
+      apiMocks.getItemsByRange
+        .mockResolvedValueOnce(pending)
+        .mockResolvedValueOnce({ data: { [item.day]: [{ ...item, is_reminder_sent: true }] } });
+      const { result } = renderHook(() => {
+        return usePlannerDays(new Date(2026, 0, 1));
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(120_000);
+      });
+      expect(apiMocks.getItemsByRange).toHaveBeenCalledTimes(1);
+      expect(result.current.daysItems[0].is_reminder_sent).toBe(false);
+
+      await act(async () => {
+        triggerRefresh();
+      });
+      expect(apiMocks.getItemsByRange).toHaveBeenCalledTimes(2);
+      expect(result.current.daysItems[0].is_reminder_sent).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps the reminder time without polling for delivery on return', async () => {

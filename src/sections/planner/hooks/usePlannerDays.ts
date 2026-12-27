@@ -20,6 +20,7 @@ import { useToast } from '@common/contexts/toast/useToast';
 import { REFRESH_EVENT } from '@common/events';
 import { formatDateForAPI, getNextDay } from '@common/utils/date_utils';
 import { TtlCache } from '@common/utils/ttl_cache';
+import { getActiveReminderTime } from '@planner/components/PlannerDay/PlannerDayItem/reminderTime';
 import { PLANNER_DAYS_COUNT } from '@planner/const';
 
 const CLOCK_REFRESH_MS = 30_000;
@@ -163,7 +164,8 @@ export const usePlannerDays = (selectedDate: Date) => {
         if (
           changes.day &&
           !isReminderUpdate &&
-          previousItem?.reminder_time &&
+          previousItem &&
+          getActiveReminderTime(previousItem) &&
           !data.reminder_time
         ) {
           showError('Reminder removed. Choose a new time.');
@@ -237,6 +239,7 @@ export const usePlannerDays = (selectedDate: Date) => {
                 ...item,
                 state: 'snoozed' as PlannerItemStateDTO,
                 reminder_time: null,
+                is_reminder_sent: false,
               }
             : item;
         });
@@ -245,7 +248,7 @@ export const usePlannerDays = (selectedDate: Date) => {
       if (
         !response.data.reminder_time &&
         daysItems.some((item) => {
-          return item.id === itemId && !!item.reminder_time;
+          return item.id === itemId && !!getActiveReminderTime(item);
         })
       ) {
         showError('Reminder removed. Choose a new time.');

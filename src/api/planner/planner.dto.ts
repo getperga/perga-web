@@ -19,6 +19,7 @@ export interface BasePlannerItemDTO extends PlannerItemContentDTO {
 export interface PlannerDayItemDTO extends BasePlannerItemDTO {
   day: string;
   reminder_time?: string | null;
+  is_reminder_sent?: boolean;
 }
 
 export interface PlannerDayItemCreateDTO extends PlannerItemContentDTO {
