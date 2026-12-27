@@ -14,7 +14,10 @@ import { MobilePlannerLayout } from '@planner/components/MobilePlannerLayout';
 import PlannerAgendas from '@planner/components/PlannerAgendas/PlannerAgendas';
 import PlannerConfig from '@planner/components/PlannerConfig/PlannerConfig';
 import PlannerDateSelector from '@planner/components/PlannerDateSelector/PlannerDateSelector';
-import { ReminderClock } from '@planner/components/PlannerDay/PlannerDayItem/reminderTime';
+import {
+  getSupportedReminderTimezone,
+  ReminderClock,
+} from '@planner/components/PlannerDay/PlannerDayItem/reminderTime';
 import PlannerView from '@planner/components/PlannerView/PlannerView';
 import { usePlannerAgendas } from '@planner/hooks/usePlannerAgendas';
 import { usePlannerDays } from '@planner/hooks/usePlannerDays';
@@ -33,6 +36,9 @@ const Planner = () => {
   const isMobile = useIsMobile();
   const PlannerLayout = isMobile ? MobilePlannerLayout : TwoPaneLayout;
   const { preferences } = useAuth();
+  const reminderTimezone = useMemo(() => {
+    return getSupportedReminderTimezone(preferences?.timezone);
+  }, [preferences?.timezone]);
   const weekStartDay = preferences?.week_start_day || 'monday';
   const { viewMode, setViewMode } = usePlannerViewMode();
   const { selectedDate, setSelectedDate } = useSelectedDate();
@@ -98,7 +104,7 @@ const Planner = () => {
             <ReminderClock.Provider
               value={{
                 now,
-                timezone: preferences?.timezone || '',
+                timezone: reminderTimezone,
                 isEmailAvailable: !!preferences?.is_email_available,
               }}
             >

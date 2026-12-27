@@ -11,13 +11,7 @@ const TimeField = () => {
   return (
     <>
       <label htmlFor="time">Time</label>
-      <TimeInput
-        label="Choose time"
-        id="time"
-        value={time}
-        disabled={false}
-        onChange={setTime}
-      />
+      <TimeInput label="Choose time" id="time" value={time} disabled={false} onChange={setTime} />
     </>
   );
 };

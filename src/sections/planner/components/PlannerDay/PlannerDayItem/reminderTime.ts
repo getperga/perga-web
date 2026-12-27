@@ -15,6 +15,22 @@ export const ReminderClock = createContext({
   isEmailAvailable: false,
 });
 
+export const getSupportedReminderTimezone = (timezone?: string | null) => {
+  if (!timezone) {
+    return '';
+  }
+
+  try {
+    new Intl.DateTimeFormat('sv-SE', { timeZone: timezone });
+    return timezone;
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return '';
+    }
+    throw error;
+  }
+};
+
 export const formatLocalMinute = (timestamp: number, timeZone: string) => {
   return new Intl.DateTimeFormat('sv-SE', {
     timeZone,

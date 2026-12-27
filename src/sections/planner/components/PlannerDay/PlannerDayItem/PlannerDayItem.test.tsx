@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { PlannerDayItemDTO } from '@api/planner';
 
 import PlannerDayItem from './PlannerDayItem';
-import { getReminderInstant, ReminderClock } from './reminderTime';
+import { getReminderInstant, getSupportedReminderTimezone, ReminderClock } from './reminderTime';
 
 const clock = { now: Date.parse('2026-01-03T12:00Z'), timezone: 'UTC', isEmailAvailable: true };
 const plannerItem: PlannerDayItemDTO = {
@@ -192,14 +192,22 @@ it('allows removal while email is unavailable', async () => {
   expect(update).toHaveBeenCalledWith(1, { reminder_time: null });
 });
 
-it('links to the timezone setting when the profile has no timezone', async () => {
-  const user = userEvent.setup();
-  render(
-    <ReminderClock.Provider value={{ ...clock, timezone: '' }}>
-      <PlannerDayItem item={plannerItem} onUpdateItem={vi.fn()} />
-    </ReminderClock.Provider>,
-  );
-  await user.click(screen.getByLabelText('Remind me'));
-  expect(screen.getByRole('link')).toHaveAttribute('href', '/settings/general/#timezone');
-  expect(screen.queryByText('Set reminder')).toBeNull();
+it('preserves a supported reminder timezone', () => {
+  expect(getSupportedReminderTimezone('Europe/Berlin')).toBe('Europe/Berlin');
 });
+
+it.each([null, 'Invalid/Timezone'])(
+  'links to settings when the timezone is unavailable (%s)',
+  async (savedTimezone) => {
+    const timezone = getSupportedReminderTimezone(savedTimezone);
+    const user = userEvent.setup();
+    render(
+      <ReminderClock.Provider value={{ ...clock, timezone }}>
+        <PlannerDayItem item={plannerItem} onUpdateItem={vi.fn()} />
+      </ReminderClock.Provider>,
+    );
+    await user.click(screen.getByLabelText('Remind me'));
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/settings/general/#timezone');
+    expect(screen.queryByText('Set reminder')).toBeNull();
+  },
+);

@@ -1,7 +1,6 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 
 import type {
-  PlannerItemStateDTO,
   PlannerItemContentDTO,
   PlannerDayItemUpdateDTO,
   PlannerDayItemDTO,
@@ -28,6 +27,27 @@ const plannerDaysCache = new TtlCache<PlannerDayItemDTO[]>();
 
 export const clearPlannerDaysCache = () => plannerDaysCache.clear();
 
+const orderVisibleItems = (items: PlannerDayItemDTO[], orderedIds: number[]) => {
+  // keep refreshed item data and leave unrelated items in their current positions
+  const itemsById = new Map(
+    items.map((item) => {
+      return [item.id, item] as const;
+    }),
+  );
+  const orderedItems: PlannerDayItemDTO[] = [];
+  for (const id of orderedIds) {
+    const item = itemsById.get(id);
+    if (item) {
+      orderedItems.push(item);
+    }
+  }
+  const reorderedIds = new Set(orderedIds);
+  let nextIndex = 0;
+  return items.map((item) => {
+    return reorderedIds.has(item.id) ? orderedItems[nextIndex++] : item;
+  });
+};
+
 export const usePlannerDays = (selectedDate: Date) => {
   const { user, preferences } = useAuth();
   const selectedDateStr = formatDateForAPI(selectedDate);
@@ -38,78 +58,132 @@ export const usePlannerDays = (selectedDate: Date) => {
   const [daysItems, setDaysItems] = useState<PlannerDayItemDTO[]>(
     () => plannerDaysCache.get(cacheKey) ?? [],
   );
+  const currentItemsRef = useRef(daysItems);
   const [now, setNow] = useState(Date.now);
   const [isDaysRefreshing, setIsDaysRefreshing] = useState(false);
   const [dragDayItem, setDragDayItem] = useState<PlannerDayItemDTO | null>(null);
   const daysAbortControllerRef = useRef<AbortController | null>(null);
+  const isMounted = useRef(false);
+
+  useLayoutEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+      daysAbortControllerRef.current?.abort();
+    };
+  }, []);
 
   const updatesById = useRef(new Map<number, Promise<void>>());
-  const activeRange = useRef(cacheKey);
   const mutationVersion = useRef(0);
   const { showError } = useToast();
 
   // Reorder management refs (for optimistic reorder + single API request)
+  const reorderVersion = useRef(0);
   const currentItemsOrder = useRef<number[] | null>(null);
   const updatedItemsOrder = useRef<number[] | null>(null);
 
-  const setDaysItemsAndCache = useCallback(
-    (
-      updater: PlannerDayItemDTO[] | ((currentItems: PlannerDayItemDTO[]) => PlannerDayItemDTO[]),
-      invalidateOtherRanges = false,
-    ) => {
-      if (activeRange.current !== cacheKey) {
-        plannerDaysCache.clear();
-        return;
-      }
-      if (invalidateOtherRanges) {
-        mutationVersion.current++;
-      }
-      setDaysItems((currentItems) => {
-        const nextItems = typeof updater === 'function' ? updater(currentItems) : updater;
-        if (invalidateOtherRanges) {
-          plannerDaysCache.deleteAllExcept(cacheKey);
-        }
-        plannerDaysCache.set(cacheKey, nextItems);
-        return nextItems;
-      });
-    },
-    [cacheKey],
-  );
+  const replaceRangeItems = useCallback((key: string, items: PlannerDayItemDTO[]) => {
+    currentItemsRef.current = items;
+    plannerDaysCache.set(key, items);
+    setDaysItems(items);
+  }, []);
 
-  // Fetch items for PLANNER_DAYS_COUNT days starting from selected date
+  // fetch items for PLANNER_DAYS_COUNT days starting from selected date
   const fetchDaysItems = useCallback(async () => {
+    if (!isMounted.current) {
+      return;
+    }
     daysAbortControllerRef.current?.abort();
 
-    const version = mutationVersion.current;
     const requestController = new AbortController();
     daysAbortControllerRef.current = requestController;
     setIsDaysRefreshing(true);
 
     try {
-      const response = await getItemsByRange(
-        selectedDateStr,
-        PLANNER_DAYS_COUNT,
-        requestController.signal,
-      );
-
-      const combinedItems: PlannerDayItemDTO[] = [];
-      Object.values(response.data).forEach((items) => {
-        combinedItems.push(...items);
-      });
-
-      if (!requestController.signal.aborted && version === mutationVersion.current) {
-        setDaysItemsAndCache(combinedItems);
+      while (!requestController.signal.aborted) {
+        const version = mutationVersion.current;
+        const response = await getItemsByRange(
+          selectedDateStr,
+          PLANNER_DAYS_COUNT,
+          requestController.signal,
+        );
+        if (requestController.signal.aborted) {
+          return;
+        }
+        // a local change can invalidate the first load before the rest of the range is visible
+        if (version !== mutationVersion.current) {
+          continue;
+        }
+        const items = Object.values(response.data).flat();
+        replaceRangeItems(cacheKey, items);
+        return;
       }
     } catch (error) {
       if (!requestController.signal.aborted) {
         console.error('Error fetching all days:', error);
       }
     } finally {
-      if (daysAbortControllerRef.current === requestController) {
+      if (isMounted.current && daysAbortControllerRef.current === requestController) {
         setIsDaysRefreshing(false);
       }
     }
-  }, [selectedDateStr, setDaysItemsAndCache]);
+  }, [selectedDateStr, cacheKey, replaceRangeItems]);
+
+  const range = useMemo(() => {
+    const endDate = new Date(selectedDate);
+    endDate.setDate(endDate.getDate() + PLANNER_DAYS_COUNT);
+    const endDay = formatDateForAPI(endDate);
+    return {
+      cacheKey,
+      userEmail: user?.email,
+      fetchDaysItems,
+      includesDay: (day: string) => {
+        return day >= selectedDateStr && day < endDay;
+      },
+    };
+  }, [cacheKey, selectedDate, selectedDateStr, user?.email, fetchDaysItems]);
+  const activeRange = useRef(range);
+  useEffect(() => {
+    activeRange.current = range;
+  }, [range]);
+
+  const applyDayItemsChange = (
+    updateItems: (
+      items: PlannerDayItemDTO[],
+      includesDay: typeof range.includesDay,
+    ) => PlannerDayItemDTO[],
+  ) => {
+    const currentRange = activeRange.current;
+    if (!isMounted.current || currentRange.userEmail !== user?.email) {
+      return;
+    }
+    mutationVersion.current++;
+    plannerDaysCache.deleteAllExcept(currentRange.cacheKey);
+    const updatedItems = updateItems(currentItemsRef.current, currentRange.includesDay);
+    replaceRangeItems(currentRange.cacheKey, updatedItems);
+  };
+
+  const applyCreatedItem = (createdItem: PlannerDayItemDTO, snoozedItemId?: number) => {
+    applyDayItemsChange((items, includesDay) => {
+      const hasCreatedItem = items.some((item) => {
+        return item.id === createdItem.id;
+      });
+      if (hasCreatedItem) {
+        return items;
+      }
+
+      const updatedItems =
+        snoozedItemId === undefined
+          ? items
+          : items.map((item): PlannerDayItemDTO => {
+              if (item.id !== snoozedItemId) {
+                return item;
+              }
+              return { ...item, state: 'snoozed', reminder_time: null, is_reminder_sent: false };
+            });
+      return includesDay(createdItem.day) ? [...updatedItems, createdItem] : updatedItems;
+    });
+  };
 
   const handleAddDayItem = async (date: Date, itemContent: PlannerItemContentDTO) => {
     if (!itemContent.text.trim()) {
@@ -121,7 +195,7 @@ export const usePlannerDays = (selectedDate: Date) => {
         ...itemContent,
         day: formatDateForAPI(date),
       });
-      setDaysItemsAndCache((currentItems) => [...currentItems, response.data], true);
+      applyCreatedItem(response.data);
     } catch (error) {
       console.error('Error adding day item:', error);
       showError('Failed to add item, please try again');
@@ -131,7 +205,11 @@ export const usePlannerDays = (selectedDate: Date) => {
   const handleDeleteDayItem = async (id: number) => {
     try {
       await deletePlannerDayItem(id);
-      setDaysItemsAndCache((currentItems) => currentItems.filter((item) => item.id !== id), true);
+      applyDayItemsChange((items) => {
+        return items.filter((item) => {
+          return item.id !== id;
+        });
+      });
     } catch (error) {
       console.error('Error deleting day item:', error);
     }
@@ -148,19 +226,30 @@ export const usePlannerDays = (selectedDate: Date) => {
         return item.id === itemId;
       });
       if (!isReminderUpdate) {
-        setDaysItemsAndCache((items) => {
+        applyDayItemsChange((items) => {
           return items.map((item) => {
             return item.id === itemId ? { ...item, ...changes } : item;
           });
-        }, true);
+        });
       }
       try {
         const { data } = await updatePlannerDayItem(itemId, changes);
-        setDaysItemsAndCache((items) => {
+        applyDayItemsChange((items, includesDay) => {
+          if (!includesDay(data.day)) {
+            return items.filter((item) => {
+              return item.id !== itemId;
+            });
+          }
+          const hasItem = items.some((item) => {
+            return item.id === itemId;
+          });
+          if (!hasItem) {
+            return changes.day ? [...items, data] : items;
+          }
           return items.map((item) => {
             return item.id === itemId ? data : item;
           });
-        }, true);
+        });
         if (
           changes.day &&
           !isReminderUpdate &&
@@ -171,13 +260,13 @@ export const usePlannerDays = (selectedDate: Date) => {
           showError('Reminder removed. Choose a new time.');
         }
       } catch (error) {
-        if (activeRange.current === cacheKey) {
+        if (activeRange.current.cacheKey === cacheKey) {
           if (previousItem && !isReminderUpdate && !previousUpdate) {
-            setDaysItemsAndCache((items) => {
+            applyDayItemsChange((items) => {
               return items.map((item) => {
                 return item.id === itemId ? previousItem : item;
               });
-            }, true);
+            });
           }
           await fetchDaysItems();
         }
@@ -203,18 +292,7 @@ export const usePlannerDays = (selectedDate: Date) => {
       await updatesById.current.get(itemId);
       const response = await copyPlannerDayItem(itemId, formatDateForAPI(day));
 
-      // Add the new item to the current state if its date is currently shown
-      const isDateVisible = Array.from({ length: PLANNER_DAYS_COUNT }).some((_, index) => {
-        const plannerDay = new Date(selectedDate);
-        plannerDay.setDate(plannerDay.getDate() + index);
-        return formatDateForAPI(plannerDay) === response.data.day;
-      });
-
-      if (isDateVisible) {
-        setDaysItemsAndCache((currentItems) => [...currentItems, response.data], true);
-      } else {
-        setDaysItemsAndCache((currentItems) => currentItems, true);
-      }
+      applyCreatedItem(response.data);
     } catch (error) {
       console.error('Error copying day item:', error);
     }
@@ -225,26 +303,7 @@ export const usePlannerDays = (selectedDate: Date) => {
       await updatesById.current.get(itemId);
       const response = await snoozePlannerDayItem(itemId, formatDateForAPI(day));
 
-      // Add the new item to the current state if its date is currently shown
-      const isDateVisible = Array.from({ length: PLANNER_DAYS_COUNT }).some((_, index) => {
-        const plannerDay = new Date(selectedDate);
-        plannerDay.setDate(plannerDay.getDate() + index);
-        return formatDateForAPI(plannerDay) === response.data.day;
-      });
-
-      setDaysItemsAndCache((items) => {
-        const updatedItems = items.map((item) => {
-          return item.id === itemId
-            ? {
-                ...item,
-                state: 'snoozed' as PlannerItemStateDTO,
-                reminder_time: null,
-                is_reminder_sent: false,
-              }
-            : item;
-        });
-        return isDateVisible ? [...updatedItems, response.data] : updatedItems;
-      }, true);
+      applyCreatedItem(response.data, itemId);
       if (
         !response.data.reminder_time &&
         daysItems.some((item) => {
@@ -259,6 +318,8 @@ export const usePlannerDays = (selectedDate: Date) => {
   };
 
   const handleDayItemDragStart = (item: PlannerDayItemDTO) => {
+    reorderVersion.current++;
+    updatedItemsOrder.current = null;
     setDragDayItem(item);
   };
 
@@ -274,9 +335,19 @@ export const usePlannerDays = (selectedDate: Date) => {
   // Optimistic reorder that is called frequently during item drag
   // Update state without API request and save it to ref
   const handleReorderDayItems = (items: PlannerDayItemDTO[]) => {
-    currentItemsOrder.current = daysItems.map((item) => item.id);
-    setDaysItemsAndCache(items, true);
-    updatedItemsOrder.current = items.map((item) => item.id);
+    if (activeRange.current.cacheKey !== cacheKey) {
+      return;
+    }
+    currentItemsOrder.current = daysItems.map((item) => {
+      return item.id;
+    });
+    const orderedIds = items.map((item) => {
+      return item.id;
+    });
+    updatedItemsOrder.current = orderedIds;
+    applyDayItemsChange((currentItems) => {
+      return orderVisibleItems(currentItems, orderedIds);
+    });
   };
 
   const applyUpdatedItemsOrder = async () => {
@@ -295,13 +366,24 @@ export const usePlannerDays = (selectedDate: Date) => {
       return;
     }
 
+    const version = reorderVersion.current;
     try {
       await reorderPlannerDayItems(updatedOrder);
+      if (version !== reorderVersion.current) {
+        return;
+      }
       currentItemsOrder.current = updatedOrder;
+      applyDayItemsChange((items) => {
+        return orderVisibleItems(items, updatedOrder);
+      });
     } catch (error) {
+      const currentRange = activeRange.current;
+      if (version !== reorderVersion.current || currentRange.userEmail !== user?.email) {
+        return;
+      }
       console.error('Error reordering items:', error);
       showError('Failed to save new order, restoring…');
-      await fetchDaysItems();
+      await currentRange.fetchDaysItems();
     }
   };
 
@@ -322,18 +404,10 @@ export const usePlannerDays = (selectedDate: Date) => {
 
   // Fetch items when selected date changes
   useEffect(() => {
-    activeRange.current = cacheKey;
-    setDaysItems(plannerDaysCache.get(cacheKey) ?? []);
+    currentItemsRef.current = plannerDaysCache.get(cacheKey) ?? [];
+    setDaysItems(currentItemsRef.current);
     void fetchDaysItems();
   }, [cacheKey, fetchDaysItems]);
-
-  // Abort pending requests on unmount
-  useEffect(
-    () => () => {
-      daysAbortControllerRef.current?.abort();
-    },
-    [],
-  );
 
   useEffect(() => {
     const refreshClock = () => {
