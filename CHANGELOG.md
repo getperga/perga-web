@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.13]
+
+### Added
+
+- reminders for planner items
+
+### Changed
+
+- updated Axios, Vite and semver libs
+
 ## [1.2.12]
 
 ### Added
