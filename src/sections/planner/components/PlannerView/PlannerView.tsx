@@ -22,7 +22,7 @@ interface PlannerViewProps {
   getItemsForDate: (date: Date) => PlannerDayItemDTO[];
   handleReorderDayItems: (items: PlannerDayItemDTO[]) => void;
   handleAddDayItem: (date: Date, itemContent: PlannerItemContentDTO) => void;
-  handleUpdateDayItem: (itemId: number, changes: PlannerDayItemUpdateDTO) => void;
+  handleUpdateDayItem: (itemId: number, changes: PlannerDayItemUpdateDTO) => void | Promise<void>;
   handleDeleteDayItem: (itemId: number) => void;
   handleCopyDayItem: (itemId: number, date: Date) => void;
   handleSnoozeDayItem: (itemId: number, date: Date) => void;

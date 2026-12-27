@@ -4,14 +4,14 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 
-import { PlannerDigestTimeInput } from './PlannerDigestTimeInput';
+import { TimeInput } from './TimeInput';
 
 const TimeField = () => {
   const [time, setTime] = useState('08:37');
   return (
     <>
-      <label htmlFor="time">Planner digest time</label>
-      <PlannerDigestTimeInput id="time" value={time} disabled={false} onChange={setTime} />
+      <label htmlFor="time">Time</label>
+      <TimeInput label="Choose time" id="time" value={time} disabled={false} onChange={setTime} />
     </>
   );
 };
@@ -19,7 +19,7 @@ const TimeField = () => {
 it('keeps the minute when changing hours and closes after picking a minute', async () => {
   const user = userEvent.setup();
   render(<TimeField />);
-  const field = screen.getByLabelText('Planner digest time');
+  const field = screen.getByLabelText('Time');
   await user.click(screen.getByRole('button'));
   const hours = within(screen.getByRole('radiogroup', { name: 'Hours' }));
   const minutes = within(screen.getByRole('radiogroup', { name: 'Minutes' }));
@@ -38,7 +38,7 @@ it('allows keyboard selection and returns focus on Escape', async () => {
   await user.click(trigger);
   await user.tab();
   await user.keyboard('{ArrowDown}{Escape}');
-  expect(screen.getByLabelText('Planner digest time')).toHaveValue('09:37');
+  expect(screen.getByLabelText('Time')).toHaveValue('09:37');
   expect(trigger).toHaveFocus();
   expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });

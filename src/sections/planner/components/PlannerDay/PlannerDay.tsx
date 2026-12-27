@@ -17,7 +17,7 @@ interface PlannerDayProps {
   getItemsForDate: (date: Date) => PlannerDayItemDTO[];
   onReorderDayItems: (items: PlannerDayItemDTO[]) => void;
   onAddDayItem: (date: Date, itemContent: PlannerItemContentDTO) => void;
-  onUpdateDayItem: (itemId: number, changes: PlannerDayItemUpdateDTO) => void;
+  onUpdateDayItem: (itemId: number, changes: PlannerDayItemUpdateDTO) => void | Promise<void>;
   onDeleteDayItem: (itemId: number) => void;
   onCopyDayItem: (itemId: number, date: Date) => void;
   onSnoozeDayItem: (itemId: number, date: Date) => void;

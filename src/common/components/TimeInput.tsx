@@ -6,15 +6,21 @@ const timeColumns = [
   { label: 'Minutes', unit: 'm', count: 60 },
 ];
 
-interface PlannerDigestTimeInputProps {
+interface TimeInputProps {
   id: string;
+  label: string;
+  min?: string;
+  isInline?: boolean;
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
 }
 
-export const PlannerDigestTimeInput: React.FC<PlannerDigestTimeInputProps> = ({
+export const TimeInput: React.FC<TimeInputProps> = ({
   id,
+  label,
+  min,
+  isInline,
   value,
   disabled,
   onChange,
@@ -23,7 +29,9 @@ export const PlannerDigestTimeInput: React.FC<PlannerDigestTimeInputProps> = ({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const isExpanded = isOpen && !disabled;
-  const parts = (value || '00:00').split(':');
+  const earliestTime = min ?? '00:00';
+  const pickerTime = value < earliestTime ? earliestTime : value;
+  const parts = pickerTime.split(':');
 
   useLayoutEffect(() => {
     if (!isExpanded) {
@@ -53,42 +61,46 @@ export const PlannerDigestTimeInput: React.FC<PlannerDigestTimeInputProps> = ({
           event.key === 'Enter' && popupRef.current?.contains(event.target as Node);
         if (isExpanded && (event.key === 'Escape' || isConfirming)) {
           event.preventDefault();
+          event.stopPropagation();
           closePicker();
         }
       }}
     >
-      <input
-        id={id}
-        type="time"
-        required
-        value={value}
-        disabled={disabled}
-        onFocus={() => {
-          setIsOpen(false);
-        }}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        className="w-full border border-border-main rounded bg-bg-main py-1.5 pl-2 pr-8 text-text-main text-sm scheme-light dark:scheme-dark [&::-webkit-calendar-picker-indicator]:hidden"
-      />
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label="Choose digest time"
-        aria-expanded={isExpanded}
-        disabled={disabled}
-        onClick={(event) => {
-          event.currentTarget.focus();
-          setIsOpen(!isOpen);
-        }}
-        className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted rounded focus-visible:outline-2 focus-visible:outline-blue-500"
-      >
-        <Clock size={16} aria-hidden="true" />
-      </button>
+      <div className="relative">
+        <input
+          id={id}
+          type="time"
+          required
+          min={min}
+          value={value}
+          disabled={disabled}
+          onFocus={() => {
+            setIsOpen(false);
+          }}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+          className="w-full border border-border-main rounded bg-bg-main py-1.5 pl-2 pr-8 text-text-main text-sm scheme-light dark:scheme-dark [&::-webkit-calendar-picker-indicator]:hidden"
+        />
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-label={label}
+          aria-expanded={isExpanded}
+          disabled={disabled}
+          onClick={(event) => {
+            event.currentTarget.focus();
+            setIsOpen(!isOpen);
+          }}
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted rounded focus-visible:outline-2 focus-visible:outline-blue-500"
+        >
+          <Clock size={16} aria-hidden="true" />
+        </button>
+      </div>
       {isExpanded && (
         <div
           ref={popupRef}
-          className="absolute right-0 top-full z-20 mt-1 flex w-32 rounded border border-border-main bg-bg-main text-sm text-text-main shadow-lg"
+          className={`${isInline ? 'ml-auto' : 'absolute right-0 top-full'} z-20 mt-1 flex w-32 rounded border border-border-main bg-bg-main text-sm text-text-main shadow-lg`}
         >
           {timeColumns.map(({ label, unit, count }, column) => {
             return (
@@ -99,6 +111,11 @@ export const PlannerDigestTimeInput: React.FC<PlannerDigestTimeInputProps> = ({
                 <div className="max-h-56 max-md:max-h-[min(14rem,40dvh)] overflow-y-auto overscroll-contain pb-1">
                   {Array.from({ length: count }, (_, index) => {
                     const part = String(index).padStart(2, '0');
+                    const candidate = column === 0 ? `${part}:${parts[1]}` : `${parts[0]}:${part}`;
+                    if (column === 0 ? part < earliestTime.slice(0, 2) : candidate < earliestTime) {
+                      return null;
+                    }
+                    const optionTime = candidate < earliestTime ? earliestTime : candidate;
                     return (
                       <label
                         key={part}
@@ -107,14 +124,14 @@ export const PlannerDigestTimeInput: React.FC<PlannerDigestTimeInputProps> = ({
                         <input
                           type="radio"
                           name={`${id}-${label}`}
-                          checked={parts[column] === part}
+                          checked={value === pickerTime && parts[column] === part}
                           onClick={(event) => {
                             if (column === 1 && event.detail > 0) {
                               closePicker();
                             }
                           }}
                           onChange={() => {
-                            onChange(column === 0 ? `${part}:${parts[1]}` : `${parts[0]}:${part}`);
+                            onChange(optionTime);
                           }}
                           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                         />

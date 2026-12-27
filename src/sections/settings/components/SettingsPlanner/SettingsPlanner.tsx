@@ -6,14 +6,13 @@ import type { PreferencesUpdateDTO, WeekStartDayDTO } from '@api/preferences';
 import { updatePreferences } from '@api/preferences';
 import type { PlannerAgendaDTO } from '@api/planner';
 import { Icon } from '@common/components/Icon';
+import { TimeInput } from '@common/components/TimeInput';
 import { Toggle, ToggleOption } from '@common/components/Toggle';
 import { useAuth } from '@common/contexts/auth/useAuth';
 import { useToast } from '@common/contexts/toast/useToast';
 import { useIsMobile } from '@common/hooks/useIsMobile';
 import { useSettingsAgendas } from '@planner/hooks/useSettingsAgendas';
 import AgendaLine from '@settings/components/SettingsPlanner/AgendaLine/AgendaLine';
-
-import { PlannerDigestTimeInput } from './PlannerDigestTimeInput';
 
 export const SettingsPlanner: React.FC = () => {
   const isMobile = useIsMobile();
@@ -40,7 +39,8 @@ export const SettingsPlanner: React.FC = () => {
     Boolean(preferences) &&
     (isPlannerDigestEnabled !== preferences?.is_planner_digest_enabled ||
       plannerDigestTime !== preferences?.planner_digest_time.slice(0, 5));
-  const isSaveUnavailable = isPlannerDigestEnabled && isDigestUnavailable && hasPlannerDigestChanges;
+  const isSaveUnavailable =
+    isPlannerDigestEnabled && isDigestUnavailable && hasPlannerDigestChanges;
   const [isUpdatingSettings, setIsUpdatingSettings] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
 
@@ -77,9 +77,13 @@ export const SettingsPlanner: React.FC = () => {
         week_start_day: weekStartDay !== preferences?.week_start_day ? weekStartDay : undefined,
         merge_weekends: mergeWeekends !== preferences.merge_weekends ? mergeWeekends : undefined,
         is_planner_digest_enabled:
-          isPlannerDigestEnabled !== preferences.is_planner_digest_enabled ? isPlannerDigestEnabled : undefined,
+          isPlannerDigestEnabled !== preferences.is_planner_digest_enabled
+            ? isPlannerDigestEnabled
+            : undefined,
         planner_digest_time:
-          plannerDigestTime !== preferences.planner_digest_time.slice(0, 5) ? plannerDigestTime : undefined,
+          plannerDigestTime !== preferences.planner_digest_time.slice(0, 5)
+            ? plannerDigestTime
+            : undefined,
       };
 
       if (Object.values(settingsData).some((value) => value !== undefined)) {
@@ -288,7 +292,8 @@ export const SettingsPlanner: React.FC = () => {
                 <label htmlFor="planner-digest-time" className="text-sm text-text-main">
                   Planner digest time
                 </label>
-                <PlannerDigestTimeInput
+                <TimeInput
+                  label="Choose digest time"
                   id="planner-digest-time"
                   value={plannerDigestTime}
                   disabled={!isPlannerDigestEnabled || isDigestUnavailable || isUpdatingSettings}

@@ -17,9 +17,8 @@ export const Signin: React.FC = () => {
   const { signin, googleSignin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const requestedPath = (
-    location.state as { from?: { pathname?: unknown } } | null
-  )?.from?.pathname;
+  const requestedPath = (location.state as { from?: { pathname?: unknown } } | null)?.from
+    ?.pathname;
   const destination =
     typeof requestedPath === 'string' &&
     requestedPath.startsWith('/') &&

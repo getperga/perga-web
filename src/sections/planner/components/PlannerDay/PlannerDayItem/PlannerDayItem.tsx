@@ -1,4 +1,5 @@
-import { useState, DragEvent } from 'react';
+import { useContext, useRef, useState, DragEvent } from 'react';
+import { Bell } from 'lucide-react';
 
 import type { PlannerItemStateDTO, PlannerDayItemUpdateDTO, PlannerDayItemDTO } from '@api/planner';
 import { Dropdown, DropdownItem, DropdownSubmenu } from '@common/components/Dropdown';
@@ -7,11 +8,14 @@ import { getNextDay, getNextMonth, getNextWeek } from '@common/utils/date_utils'
 import PlannerCalendar from '@planner/components/PlannerCalendar/PlannerCalendar';
 import { PlannerItemText } from '@planner/components/PlannerItemText/PlannerItemText';
 
+import { ReminderMenu } from './ReminderMenu';
+import { formatLocalMinute, getActiveReminderTime, ReminderClock } from './reminderTime';
+
 interface DayItemProps {
   item: PlannerDayItemDTO;
   onDragStartItem?: () => void;
   onDragEndItem?: () => void;
-  onUpdateItem: (itemId: number, changes: PlannerDayItemUpdateDTO) => void;
+  onUpdateItem: (itemId: number, changes: PlannerDayItemUpdateDTO) => void | Promise<void>;
   onDeleteItem?: (itemId: number) => void;
   onCopyItem?: (itemId: number, date: Date) => void;
   onSnoozeItem?: (itemId: number, date: Date) => void;
@@ -28,7 +32,30 @@ const PlannerDayItem = ({
   onSnoozeItem,
   useCompactActions,
 }: DayItemProps) => {
-  const itemDate = new Date(item.day);
+  const itemDate = new Date(item.day + 'T00:00:00');
+  const { now, timezone } = useContext(ReminderClock);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const reminderTime = getActiveReminderTime(item);
+  const hasReminder = !!reminderTime && item.state === 'todo';
+  const canAddReminder =
+    item.id > 0 &&
+    item.state === 'todo' &&
+    reminderTime === null &&
+    item.day >=
+      formatLocalMinute(now, timezone || Intl.DateTimeFormat().resolvedOptions().timeZone).slice(
+        0,
+        10,
+      );
+  const closeReminder = () => {
+    setAnchor(null);
+    requestAnimationFrame(() => {
+      const trigger = rowRef.current?.querySelector<HTMLElement>(
+        '[data-reminder], [aria-label="Extra actions"]',
+      );
+      trigger?.focus();
+    });
+  };
   const isEmptyItem: boolean = item.id === -1;
 
   const [isEditing, setIsEditing] = useState(false);
@@ -83,13 +110,14 @@ const PlannerDayItem = ({
     onDragEndItem?.();
   };
 
-  const canDrag = !isEmptyItem && !isEditing;
+  const canDrag = !isEmptyItem && !isEditing && !anchor;
   const showCheckbox: boolean = !isEmptyItem;
   const showActions: boolean = !isEmptyItem;
   const showExtraActions: boolean = !isEmptyItem;
 
   return (
     <div
+      ref={rowRef}
       className={`group flex items-center gap-2 min-h-10 transition-opacity duration-200 hover:bg-bg-hover rounded pl-2
                      ${isDragging ? 'opacity-50' : 'opacity-100'}`}
       draggable={canDrag}
@@ -124,7 +152,33 @@ const PlannerDayItem = ({
         </div>
       )}
 
+      {anchor && (
+        <ReminderMenu
+          item={item}
+          anchor={anchor}
+          onClose={closeReminder}
+          onSave={(time) => {
+            return onUpdateItem(item.id, { reminder_time: time });
+          }}
+        />
+      )}
       <PlannerItemText
+        afterText={
+          hasReminder && (
+            <button
+              type="button"
+              data-reminder
+              className="ml-2 inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-md bg-bg-hover px-1.5 py-0.5 align-middle text-xs tabular-nums max-md:ml-0 max-md:flex text-link"
+              onClick={(event) => {
+                event.stopPropagation();
+                setAnchor(event.currentTarget);
+              }}
+            >
+              <Bell size={14} />
+              {reminderTime}
+            </button>
+          )
+        }
         item={item}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
@@ -134,9 +188,23 @@ const PlannerDayItem = ({
       />
 
       {showActions && (
-        <div className="flex-none relative opacity-100 md:opacity-0 md:group-hover:opacity-100 text-text-main p-2 bg-transparent transition-opacity flex">
+        <div className="flex-none relative opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 text-text-main p-2 bg-transparent transition-opacity flex">
           {!useCompactActions && (
             <>
+              {canAddReminder && (
+                <button
+                  data-reminder
+                  type="button"
+                  title="Remind me"
+                  aria-label="Remind me"
+                  className="p-0.5"
+                  onClick={(event) => {
+                    setAnchor(event.currentTarget);
+                  }}
+                >
+                  <Bell size={20} className="-translate-y-px" />
+                </button>
+              )}
               <Dropdown
                 buttonIcon={<Icon name="copy" size={48} className="h-6 w-6" />}
                 buttonTitle="Copy"
@@ -176,6 +244,21 @@ const PlannerDayItem = ({
             >
               {useCompactActions && (
                 <>
+                  {canAddReminder && (
+                    <DropdownItem
+                      title="Remind me"
+                      onClick={() => {
+                        setAnchor(
+                          rowRef.current?.querySelector<HTMLElement>(
+                            '[aria-label="Extra actions"]',
+                          ) ?? null,
+                        );
+                      }}
+                    >
+                      <Bell size={16} className="mr-2" />
+                      Remind me
+                    </DropdownItem>
+                  )}
                   <DropdownSubmenu
                     label={
                       <>
