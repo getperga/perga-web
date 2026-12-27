@@ -29,8 +29,7 @@ export const TimezoneSelect: React.FC<TimezoneSelectProps> = ({
   const activeOptionRef = useRef<HTMLDivElement>(null);
   const options = [...new Set([savedTimezone ?? '', ...timezones])].filter((zone) => {
     return (
-      zone &&
-      zone.toLowerCase().replace(/_/g, ' ').includes(query.toLowerCase().replace(/_/g, ' '))
+      zone && zone.toLowerCase().replace(/_/g, ' ').includes(query.toLowerCase().replace(/_/g, ' '))
     );
   });
   const listId = `${id}-options`;
