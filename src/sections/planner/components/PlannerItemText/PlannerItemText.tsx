@@ -123,7 +123,9 @@ const PlannerInput = ({ item, isEditing, setIsEditing, onSave }: PlannerItemText
         'aria-label': isEditing ? 'Edit planner item' : placeholder,
         'aria-autocomplete': 'list',
         enterkeyhint: 'done',
-        class: 'min-h-6 outline-none whitespace-pre-wrap wrap-anywhere',
+        // keep the caret after a note inline despite Tailwind's block display for images
+        class:
+          'min-h-6 outline-none whitespace-pre-wrap wrap-anywhere [&_.ProseMirror-separator]:inline',
       },
       dispatchTransaction(transaction) {
         const nextEditorState = editorView.state.apply(transaction);
