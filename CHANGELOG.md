@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.14]
+
+### Added
+
+- notes import history
+
+### Fixed
+
+- keep cursor in a planner item input after a note link
+
 ## [1.2.13]
 
 ### Added
