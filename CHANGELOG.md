@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.14]
+## [1.2.14] - 2026-12-30
 
 ### Added
 
@@ -10,7 +10,7 @@
 
 - keep cursor in a planner item input after a note link
 
-## [1.2.13]
+## [1.2.13] - 2026-12-27
 
 ### Added
 
@@ -20,7 +20,7 @@
 
 - updated Axios, Vite and semver libs
 
-## [1.2.12]
+## [1.2.12] - 2026-12-22
 
 ### Added
 
