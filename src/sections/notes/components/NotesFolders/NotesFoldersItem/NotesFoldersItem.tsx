@@ -11,9 +11,9 @@ import { Dropdown, DropdownItem, DropdownSubmenu, useDropdown } from '@common/co
 import { Icon } from '@common/components/Icon';
 import { useToast } from '@common/contexts/toast/useToast';
 import { StorageKeys } from '@common/utils/storage_keys';
-import { pluralize } from '@common/utils/string_utils';
 import { NotesFoldersNote } from '@notes/components/NotesFolders/NotesFoldersNote/NotesFoldersNote';
 import { useNotes } from '@notes/context';
+import { formatImportFailure, formatImportResult } from '@notes/formatImportResult';
 import { useMoveToFolderItems } from '@notes/hooks/useMoveToFolderItems';
 
 interface FoldersItemProps {
@@ -61,7 +61,7 @@ const NotesImportDropdownItem = ({ isImporting, onImport }: NotesImportDropdownI
         <input
           type="file"
           multiple
-          accept=".md,.markdown,.html,.htm,.txt,.pdf,.zip"
+          accept=".md,.markdown,.html,.htm,.txt,.zip"
           className="hidden"
           onChange={(event) => void onImport(event, () => dropdown?.close())}
           disabled={isImporting}
@@ -181,13 +181,10 @@ export const NotesFoldersItem = ({
     setIsImporting(true);
     try {
       const response = await onNotesImport(Array.from(files), folder.id);
-      showToast(
-        `Successfully imported ${response.imported_count} ${pluralize(response.imported_count, 'note')}`,
-        'success',
-      );
+      showToast(formatImportResult(response), response.error_count ? 'warning' : 'success');
       setIsExpanded(true);
     } catch (error) {
-      showError(`Failed to import notes: ${error}`);
+      showError(formatImportFailure(error));
     } finally {
       // reset state and input
       setIsImporting(false);
