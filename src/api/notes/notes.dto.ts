@@ -70,6 +70,15 @@ export interface NotesExportRequestSchema {
 
 export interface NotesImportResponseDTO {
   imported_count: number;
+  error_count: number;
+}
+
+export interface NotesImportHistoryDTO extends NotesImportResponseDTO {
+  id: number;
+  created_dt: string;
+  filename: string;
+  file_count: number;
+  errors: { path: string; message: string }[];
 }
 
 export interface NoteSearchResultDTO extends NoteMetaDTO {

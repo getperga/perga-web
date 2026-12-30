@@ -3,13 +3,16 @@ import React, { useState } from 'react';
 import type { NotesExportTypeDTO } from '@api/notes';
 import { Icon } from '@common/components/Icon';
 import { useToast } from '@common/contexts/toast/useToast';
-import { pluralize } from '@common/utils/string_utils';
 import { useNotes } from '@notes/context';
+import { formatImportFailure, formatImportResult } from '@notes/formatImportResult';
+
+import { NotesImportHistory } from './NotesImportHistory';
 
 export const SettingsNotes: React.FC = () => {
   const { handleExportNotes, handleImportNotes } = useNotes();
   const { showToast, showError } = useToast();
   const [isExporting, setIsExporting] = useState<boolean>(false);
+  const [historyVersion, setHistoryVersion] = useState(0);
   const [isImporting, setIsImporting] = useState<boolean>(false);
 
   const onExport = async (type: NotesExportTypeDTO) => {
@@ -30,24 +33,21 @@ export const SettingsNotes: React.FC = () => {
     setIsImporting(true);
     try {
       const response = await handleImportNotes(Array.from(files));
-      showToast(
-        `Successfully imported ${response.imported_count} ${pluralize(
-          response.imported_count,
-          'note',
-        )}.`,
-        'success',
-      );
+      showToast(formatImportResult(response), response.error_count ? 'warning' : 'success');
     } catch (error) {
-      showError(`Failed to import notes: ${error}`);
+      showError(formatImportFailure(error));
     } finally {
       setIsImporting(false);
+      setHistoryVersion((version) => {
+        return version + 1;
+      });
       // Reset input
       event.target.value = '';
     }
   };
 
   return (
-    <div className="w-full md:max-w-2/5 text-text-main">
+    <div className="w-full min-w-0 max-w-xl text-text-main">
       <fieldset className="border border-border-main rounded p-8">
         <legend className="px-2">Export Notes</legend>
         <div className="flex flex-col space-y-4">
@@ -86,12 +86,11 @@ export const SettingsNotes: React.FC = () => {
         </div>
       </fieldset>
 
-      <fieldset className="border border-border-main rounded p-8 mt-5 md:mt-8">
+      <fieldset className="min-w-0 border border-border-main rounded p-8 mt-5 md:mt-8">
         <legend className="px-2">Import Notes</legend>
         <div className="flex flex-col space-y-4">
           <p className="text-sm text-text-muted">
-            Import Markdown, HTML or TXT notes. You can select multiple files at once or use zip
-            archive.
+            Select Markdown, HTML or TXT files, or a ZIP with notes and attachments.
           </p>
           <div className="flex">
             <label
@@ -105,7 +104,7 @@ export const SettingsNotes: React.FC = () => {
               <input
                 type="file"
                 multiple
-                accept=".md,.markdown,.html,.htm,.txt,.pdf,.zip"
+                accept=".md,.markdown,.html,.htm,.txt,.zip"
                 className="hidden"
                 onChange={onImport}
                 disabled={isImporting}
@@ -113,6 +112,7 @@ export const SettingsNotes: React.FC = () => {
             </label>
           </div>
         </div>
+        <NotesImportHistory key={historyVersion} />
       </fieldset>
     </div>
   );

@@ -7,6 +7,7 @@ import type {
   NoteUpdateDTO,
   NoteSearchResultDTO,
   NotesExportRequestSchema,
+  NotesImportHistoryDTO,
   NotesImportResponseDTO,
   PinnedNotesReorderDTO,
 } from './notes.dto';
@@ -44,3 +45,10 @@ export const importNotes = (files: File[], folderId?: number) => {
 
 export const reorderPinnedNotes = (data: PinnedNotesReorderDTO) =>
   axios.post<NoteDTO[]>(`${NOTES_API_URL}/pinned/reorder/`, data);
+
+export const getNotesImports = (limit: number, signal: AbortSignal, beforeId?: number) => {
+  return axios.get<NotesImportHistoryDTO[]>(`${NOTES_API_URL}/import/`, {
+    params: { limit, before_id: beforeId },
+    signal,
+  });
+};
